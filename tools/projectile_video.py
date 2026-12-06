@@ -20,18 +20,26 @@ if __package__:
     from tools.engine_paths import (
         LISP_PLANNER, RUST_BINARY, RUST_MANIFEST, RUST_ROOT,
     )
+    from tools.projectile_contract import (
+        ANIMATION_DURATION_MS, ANIMATION_FPS, ANIMATION_FRAME_COUNT,
+        PHYSICS_SAMPLE_COUNT, animation_frame_for_sample,
+    )
 else:
     import math_sidecar
     import preview_audio
     from engine_paths import LISP_PLANNER, RUST_BINARY, RUST_MANIFEST, RUST_ROOT
+    from projectile_contract import (
+        ANIMATION_DURATION_MS, ANIMATION_FPS, ANIMATION_FRAME_COUNT,
+        PHYSICS_SAMPLE_COUNT, animation_frame_for_sample,
+    )
 
 ROOT = Path(__file__).resolve().parents[1]
 WIDTH = 480
 HEIGHT = 270
-FPS = 12
-DURATION_MS = 10_000
-FRAME_COUNT = FPS * DURATION_MS // 1000
-SAMPLE_COUNT = 60
+FPS = ANIMATION_FPS
+DURATION_MS = ANIMATION_DURATION_MS
+FRAME_COUNT = ANIMATION_FRAME_COUNT
+SAMPLE_COUNT = PHYSICS_SAMPLE_COUNT
 MAX_OBJECTS = 128
 WIRE_HEADER_SIZE = 28
 WIRE_OBJECT_SIZE = 44
@@ -323,7 +331,7 @@ def encode_scene(samples: list[tuple[float, float]], horizontal_range: float,
             y = 520_000
         x = 70_000 + round(x_progress * 860_000)
         add_circle(index + 1, x, y, 0, FRAME_COUNT - 1, 0x3FBF9CFF)
-        first_frame = round(index * (FRAME_COUNT - 1) / (SAMPLE_COUNT - 1))
+        first_frame = animation_frame_for_sample(index)
         add_circle(1001 + index, x, y, first_frame,
                    min(first_frame + 1, FRAME_COUNT - 1), 0xFFC857FF)
 

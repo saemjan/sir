@@ -1,6 +1,8 @@
 """Build a deterministic, planning-only timeline for a validated lesson."""
 from __future__ import annotations
 
+import hashlib
+import json
 import re
 from decimal import Decimal, InvalidOperation, ROUND_HALF_UP
 from typing import Any
@@ -13,6 +15,58 @@ def _is_sha256(value: Any) -> bool:
         isinstance(value, str)
         and re.fullmatch(r"[0-9a-f]{64}", value) is not None
     )
+
+
+def _validate_projectile_witness(
+        witness: dict[str, Any] | None, manifest: dict[str, Any]) -> bool:
+    if witness is None:
+        return False
+    if not isinstance(witness, dict):
+        raise ValueError("projectile witness must be an object")
+
+    projectile_ids = [
+        visual.get("id")
+        for visual in manifest.get("visuals", [])
+        if isinstance(visual, dict)
+        and visual.get("type") == "projectile_motion"
+    ]
+    witness_records = witness.get("witnesses")
+    receipt_hash = witness.get("receipt_sha256")
+    payload = dict(witness)
+    payload.pop("receipt_sha256", None)
+    encoded = json.dumps(
+        payload, ensure_ascii=False, allow_nan=False, sort_keys=True,
+        separators=(",", ":"),
+    ).encode("utf-8")
+
+    def valid_record(record: Any) -> bool:
+        if not isinstance(record, dict):
+            return False
+        launch_components = record.get("launch_components")
+        return (
+            record.get("identity_passed") is True
+            and isinstance(launch_components, dict)
+            and launch_components.get("check")
+            == "passed_symbolically_using_trigonometric_identity"
+        )
+
+    if (
+        not projectile_ids
+        or isinstance(witness.get("schema_version"), bool)
+        or witness.get("schema_version") != 1
+        or witness.get("kind") != "qcos-exact-projectile-model-witness"
+        or witness.get("authority") != "mathematical_identity_only"
+        or witness.get("status") != "verified_exact"
+        or witness.get("request_sha256") != manifest.get("request_sha256")
+        or not isinstance(witness_records, list)
+        or [record.get("visual_id") for record in witness_records
+            if isinstance(record, dict)] != projectile_ids
+        or not all(valid_record(record) for record in witness_records)
+        or not _is_sha256(receipt_hash)
+        or hashlib.sha256(encoded).hexdigest() != receipt_hash
+    ):
+        raise ValueError("projectile witness does not match the lesson request")
+    return True
 
 
 def duration_milliseconds(seconds: int | float) -> int:
@@ -87,7 +141,8 @@ def build_work_time_matrix(manifest: dict[str, Any], *,
                            render_requested: bool,
                            rtm_resolution: dict[str, Any] | None = None,
                            source_evidence: dict[str, Any] | None = None,
-                           claim_verification: dict[str, Any] | None = None
+                           claim_verification: dict[str, Any] | None = None,
+                           projectile_witness: dict[str, Any] | None = None,
                            ) -> dict[str, Any]:
     if (not isinstance(manifest, dict)
             or isinstance(manifest.get("schema_version"), bool)
@@ -146,6 +201,8 @@ def build_work_time_matrix(manifest: dict[str, Any], *,
         }
     duration_ms = duration_milliseconds(manifest.get("target_duration_sec"))
     timeline = allocate_timeline(manifest.get("segments"), duration_ms)
+    has_projectile_witness = _validate_projectile_witness(
+        projectile_witness, manifest)
 
     stages = [
         {
@@ -200,9 +257,18 @@ def build_work_time_matrix(manifest: dict[str, Any], *,
         {
             "id": "math-witness",
             "engine": "MTM",
-            "state": "not_integrated",
-            "depends_on": ["claim-verification"],
-            "scope": "Lesson-specific bounded mathematical witness",
+            "state": (
+                "integrated_limited_projectile_model"
+                if has_projectile_witness
+                else "not_integrated"
+            ),
+            "depends_on": ["qcos-request-gates"],
+            "scope": (
+                "Exact projectile model identities and boundary check only; "
+                "units are assumed and claims remain unverified"
+                if has_projectile_witness
+                else "Lesson-specific bounded mathematical witness"
+            ),
         },
         {
             "id": "program-trace",

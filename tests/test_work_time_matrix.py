@@ -1,5 +1,6 @@
 import unittest
 
+from tools.projectile_witness import build_projectile_witness
 from tools.work_time_matrix import (
     allocate_timeline,
     build_work_time_matrix,
@@ -89,6 +90,46 @@ class WorkTimeMatrixTests(unittest.TestCase):
         self.assertEqual(states["WTM"], "draft_layout")
         self.assertEqual(states["Manim"], "not_requested")
         self.assertEqual(states["human"], "pending")
+
+    def test_matrix_integrates_only_a_request_bound_math_witness(self):
+        manifest = {
+            "schema_version": 1,
+            "request_sha256": "a" * 64,
+            "video_id": "projectile-lesson",
+            "target_duration_sec": 120,
+            "content_gate": "passed",
+            "review_status": "draft",
+            "visuals": [{
+                "id": "trajectory",
+                "type": "projectile_motion",
+                "v0": 20,
+                "angle": 45,
+                "g": 9.81,
+            }],
+            "segments": [{
+                "id": "opening",
+                "narration": "A concise opening explanation.",
+                "focus": "trajectory",
+                "beat_type": "hook",
+                "source_ids": ["derivation"],
+            }],
+        }
+        witness = build_projectile_witness(manifest)
+
+        matrix = build_work_time_matrix(
+            manifest, render_requested=False,
+            projectile_witness=witness)
+        math_stage = next(
+            stage for stage in matrix["stages"] if stage["engine"] == "MTM")
+        self.assertEqual(
+            math_stage["state"], "integrated_limited_projectile_model")
+        self.assertIn("claims remain unverified", math_stage["scope"])
+
+        changed = dict(witness, request_sha256="b" * 64)
+        with self.assertRaisesRegex(ValueError, "does not match"):
+            build_work_time_matrix(
+                manifest, render_requested=False,
+                projectile_witness=changed)
 
 
 if __name__ == "__main__":

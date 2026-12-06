@@ -15,6 +15,19 @@
       "request": "examples/lesson_requests/feynman-faraday-induction.json",
       "video_id": "feynman-faraday-induction",
       "source_status": "bibliographic locator needs edition-specific review"
+    },
+    {
+      "id": "projectile_motion",
+      "title": "Ideal projectile motion",
+      "aliases": [
+        "projectile motion",
+        "projectile trajectory",
+        "parabolic trajectory",
+        "object thrown at an angle"
+      ],
+      "request": "examples/lesson_requests/projectile-motion.json",
+      "video_id": "qcos-projectile-motion-lesson",
+      "source_status": "original derivation; model assumptions and claims need review"
     }
   ]
 }

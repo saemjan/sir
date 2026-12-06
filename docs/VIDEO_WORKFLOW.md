@@ -102,16 +102,18 @@ XTTS model weights, but speech inference runs locally on the runner rather than
 sending narration to a hosted TTS service. A disconnected render requires those
 packages and model assets to be provisioned locally first.
 
-The starter Faraday entry is a draft with an original derivation and a
-bibliographic Feynman reference. Its edition-specific source locator still
-needs review; the workflow marks the render as unapproved. Add further topics
-only after their source locators, assumptions, equations, and original
-narration are curated into a request and its visual routes pass the same
-gates. The exact RTM alias resolution is included and hash-registered in its
-review package; this is curated lookup, not book search. The lesson route
-records draft-only FTM source identity and a VTM-compatible pending-only claim
-receipt, but does not invoke the standalone engine bundles. MTM and PTM
-adapters remain future work.
+The curated starter topics include Faraday induction and ideal projectile
+motion. Each resolves to an original draft request; the Faraday entry also
+includes a bibliographic Feynman reference whose edition-specific locator
+still needs review. Add further topics only after their source locators,
+assumptions, equations, and original narration are curated into a request and
+their visual routes pass the same gates. The exact RTM alias resolution is
+included and hash-registered in its review package; this is curated lookup,
+not book search. The lesson route records draft-only FTM source identity and
+a VTM-compatible pending-only claim receipt, but does not invoke the
+standalone engine bundles. Projectile lessons also bind the limited exact
+model witness into the WTM's MTM stage; this is not the standalone MTM engine.
+PTM remains future work.
 
 Each lesson review package now includes `work_time_matrix.json`. It records a
 deterministic, word-weighted segment timeline with millisecond boundaries,
@@ -120,12 +122,15 @@ estimate, not physical time or a measured render duration; CSV beats and
 estimated captions use the same boundaries. FTM reports
 `integrated_draft_only` when the source receipt is present; VTM reports
 `integrated_pending_only` when the structural claim receipt is present, and
-all claims remain `PENDING`. MTM, Lisp, and the authored-lesson C17 scene gate
-remain `not_integrated`; RTM exact-alias routing is recorded only when the
-topic route was used, and direct requests show `not_recorded`. PTM is
-currently `not_requested` because request schema v1 has no program-trace
-input. The matrix is planning-only and does not change the existing
-draft-render policy.
+all claims remain `PENDING`. MTM reports
+`integrated_limited_projectile_model` only when the request-bound exact
+projectile witness is present; its unit convention is assumed, and it does
+not verify narration claims or renderer output. Otherwise MTM remains
+`not_integrated`. Lisp and the authored-lesson C17 scene gate remain
+`not_integrated`; RTM exact-alias routing is recorded only when the topic
+route was used, and direct requests show `not_recorded`. PTM is currently
+`not_requested` because request schema v1 has no program-trace input. The
+matrix is planning-only and does not change the existing draft-render policy.
 
 The package also contains `unified_space_time_matrix.json`, a dependency-free
 five-axis data view of scene x/y/z, presentation time, and lesson-step order.
@@ -177,6 +182,22 @@ It also writes `lesson_memory.json`: a hash-linked authoring summary containing
 the cited sources, equations, and narration beats. This memory is explicitly
 draft-only context; it cannot verify claims, grant rights, or replace source
 evidence or human review.
+When a request contains a projectile visual, the draft package also includes
+`projectile_witness.json`. It checks exact horizontal and vertical
+finite-difference identities using rational arithmetic and the visual's
+speed, angle, and gravity values. It checks the launch-speed identity
+symbolically using `cos(theta)^2 + sin(theta)^2 = 1`; it does not approximate
+trigonometric values or compare against renderer output. Initial position and
+velocity components remain symbolic. SI units are an assumed model convention,
+not encoded or validated input metadata. Source accuracy, narration claims,
+and physical assumptions are not verified. It also checks the exact 90-degree
+vertical-launch return-to-height boundary case, assuming equal launch/landing
+heights, constant gravity, and no air resistance. Claim verdicts remain
+`PENDING`.
+The shared preview contract maps 60 physics samples inclusive of flight
+endpoints onto 120 illustrative animation frames at 12 fps; animation time is
+not physical flight time. The review receipt records this schedule, but a
+numerical witness-to-rendered-frame comparison is not yet implemented.
 `qcos-intuition-v1` is an original profile routed through the current
 style-genome system; it is not a copy of another creator's signature style.
 
@@ -459,7 +480,7 @@ claim that the bundles are already invoked by the lesson pipeline.
 |---|---|---|---|
 | FTM (File Time Matrix) | Inventory selected local source files and preserve file identity and bounded page locators. | Draft-only source/page identity and text-digest receipt; extraction does not establish claim meaning, quote accuracy, or reuse rights. | QCOS lesson adapter records attached source identity and selected pages; quotation checking and manifest-change journaling remain unintegrated. |
 | VTM (Verification Time Matrix) | Keep claim, evidence, and attestation records integrity-checked; leave unsupported or unattested claims `PENDING`. | A claim verdict and journal/receipt reference. VTM checks record structure and configured evidence; it does not understand physics prose or replace a human reviewer. | QCOS emits a structural, pending-only receipt; it does not invoke the domain-specific standalone verdict machine or promote claims. |
-| MTM (Memory Time Matrix) | Supply only its implemented bounded exact-arithmetic or mathematical witnesses for a lesson calculation. | Typed inputs, units, result, limits, and check identity. A passing relation is not a proof of every surrounding physical assumption. | Standalone bundle only; no lesson-pipeline adapter yet. |
+| MTM (Memory Time Matrix) | Supply only its implemented bounded exact-arithmetic or mathematical witnesses for a lesson calculation. | Typed inputs, units, result, limits, and check identity. A passing relation is not a proof of every surrounding physical assumption. | A limited Python projectile-model witness is request-bound and reflected in the WTM MTM stage; the standalone MTM bundle is not invoked. |
 | PTM (programming/toolchain cell) | Compile and execute bounded PTL/ISA examples when a lesson teaches an algorithm or computation. | Program/source digest, bounded execution result, and trace/receipt. PTM's small VM is not an unrestricted code runner or a general physics solver. | Standalone bundle only; no lesson-pipeline adapter yet. |
 | QCOS gates | Validate lesson requests and content routes; preserve explicit job status and receipts. | Versioned request/evidence records and success, blocked, or failed outcomes. | Python/C++ lesson gates are active; the C17 scene/QCS1 validator is used by the native preview, not yet by the Manim lesson route. |
 

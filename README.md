@@ -28,14 +28,21 @@ pipeline:
   workflow. The native language components are not yet interchangeable engine
   adapters.
 - The topic-to-video route resolves curated exact aliases to authored lesson
-  requests. RTM does not yet ingest or search the local book corpus.
+  requests. Faraday induction and ideal projectile motion are currently
+  covered. RTM does not yet ingest or search the local book corpus.
 - The lesson pipeline can create review artifacts, including citations,
   timing plans, and the illustrative unified space-time matrix. Its WTM output
   is a proposed presentation timeline, not a live scheduler or engine receipt.
 - FTM has a draft-only source/page identity receipt, and VTM has a structural
   claim receipt that leaves every claim `PENDING`. Neither verifies claim
-  meaning, scientific correctness, quote accuracy, reuse rights, or approval;
-  MTM and PTM are not yet integrated into the lesson route.
+  meaning, scientific correctness, quote accuracy, reuse rights, or approval.
+  A limited exact projectile-model witness is request-bound and recorded in
+  the WTM MTM stage; it does not validate the witness's assumed SI units or
+  narration claims. The standalone MTM and PTM engines are not yet integrated.
+- Projectile lessons share a tested 60-sample/120-frame, 12-fps timing
+  contract between the exact model witness and QCS1 preview orchestration.
+  Physical flight time remains distinct from illustrative animation time;
+  numeric witness-to-render comparisons remain future work.
 - Local, bounded PDF/EPUB/TXT/Markdown extraction, eSpeak narration, and a
   self-contained 10-second AVI preview are available. Corpus-wide semantic
   search, reviewed narration, and a production renderer remain incomplete.
@@ -121,6 +128,18 @@ python3 tools/lesson_pipeline.py \
   examples/lesson_requests/projectile-motion.json
 ```
 
+For one-input routing from a curated topic, use:
+
+```bash
+python3 tools/topic_to_video.py "projectile motion"
+```
+
+This writes a draft review package under
+`outputs/lessons/qcos-projectile-motion-lesson/`, with the exact topic
+resolution, lesson request, source and claim receipts, timing matrices, and
+projectile witness. It does not render a video by default; `--render` requires
+the configured local renderer and remains subject to review gates.
+
 Outputs are written under ignored `outputs/` directories. They are review
 materials, not a cited, narrated, approved, or publish-ready video. The
 multi-language preview can be attempted with:
@@ -136,6 +155,11 @@ substituted. For exact input formats, examples, limits, and current commands,
 see [`INPUT.md`](INPUT.md). For engine boundaries and the staged video workflow,
 see [`docs/VIDEO_WORKFLOW.md`](docs/VIDEO_WORKFLOW.md) and
 [`docs/STATUS.md`](docs/STATUS.md).
+
+The C17 kernel remains the bounded validation and journal boundary. Python
+coordinates versioned engine adapters; renderers and media encoders stay
+outside the kernel. The authored lecture route and the multi-language physics
+preview are not yet one narrated-render pipeline.
 
 ## Design rules
 

@@ -34,7 +34,8 @@ class LessonPipelineTests(unittest.TestCase):
                          "work_time_matrix.json",
                          "unified_space_time_matrix.json",
                          "source_evidence.json", "claim_verification.json",
-                         "atsw_matrix.json", "pipeline.json"):
+                         "atsw_matrix.json", "projectile_witness.json",
+                         "pipeline.json"):
                 self.assertTrue((output / name).is_file(), name)
             record = json.loads((output / "pipeline.json").read_text(
                 encoding="utf-8"))
@@ -76,6 +77,8 @@ class LessonPipelineTests(unittest.TestCase):
             self.assertEqual(stage_states["RTM"], "not_recorded")
             self.assertEqual(stage_states["FTM"], "integrated_draft_only")
             self.assertEqual(stage_states["VTM"], "integrated_pending_only")
+            self.assertEqual(
+                stage_states["MTM"], "integrated_limited_projectile_model")
             self.assertEqual(matrix["timeline"][0]["start_ms"], 0)
             self.assertEqual(
                 matrix["timeline"][-1]["end_ms"],
@@ -107,6 +110,36 @@ class LessonPipelineTests(unittest.TestCase):
                              "not_modeled")
             self.assertFalse(atsw["coordinates"]["W"]["physical_worldline"])
             self.assertEqual(atsw["V"]["state"], "not_modeled")
+            witness = json.loads(
+                (output / "projectile_witness.json").read_text(
+                    encoding="utf-8"))
+            self.assertEqual(witness["status"], "verified_exact")
+            self.assertEqual(
+                witness["witnesses"][0]["launch_components"]
+                ["squared_speed_exact"], "400")
+            self.assertTrue(
+                witness["witnesses"][0]["independent_boundary_case"]
+                ["returns_to_launch_height"])
+            self.assertEqual(
+                witness["witnesses"][0]["gravity_exact"], "981/100")
+            self.assertEqual(
+                witness["witnesses"][0][
+                    "vertical_second_difference_exact"], "-981/100")
+            self.assertIn("no numerical trigonometry",
+                          " ".join(witness["limits"]).lower())
+            self.assertIn(
+                "projectile_witness",
+                record["artifacts"])
+            self.assertEqual(
+                record["artifacts"]["projectile_witness"]["sha256"],
+                hashlib.sha256(
+                    (output / "projectile_witness.json").read_bytes()
+                ).hexdigest(),
+            )
+            self.assertEqual(
+                {claim["verdict"] for claim in claim_receipt["claims"]},
+                {"PENDING"},
+            )
             caption_ranges = [
                 line.split(" --> ")
                 for line in (output / "captions.srt").read_text(

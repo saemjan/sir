@@ -19,17 +19,38 @@
   path. Physical action/time, field volume, observer worldlines, and
   conservation remain explicitly unmodeled. The review HTML links the artifact
   and the pipeline receipt hashes it.
+- Extended the exact projectile-model witness to validate bounded speed,
+  launch-angle, and gravity inputs, and check the launch-speed identity
+  symbolically alongside horizontal and vertical finite differences. It uses
+  an assumed SI convention not encoded in input metadata; no numerical trig
+  or renderer comparison is performed. Narration claims and physical
+  assumptions remain unverified; claim verdicts remain `PENDING`.
+- Added an exact 90-degree vertical-launch return-to-height boundary check
+  using the input speed and gravity, under explicit equal-height,
+  constant-gravity, no-drag assumptions.
+- Added a shared physics-sample/animation-frame contract used by both the
+  witness and Rust/QCS1 preview orchestration: 60 endpoint-inclusive physics
+  samples map to 120 frames at 12 fps. Physical flight and animation time are
+  explicitly separate.
+- Added ideal projectile motion as a curated RTM topic. A single topic alias
+  now resolves to its authored lesson request and emits the same source,
+  pending-claim, timing, math-witness, and provenance review artifacts.
+- Bound a valid projectile witness to the WTM MTM stage. Other lessons still
+  report MTM `not_integrated`; claim verdicts remain pending.
+- Verified: five projectile-witness tests, eleven lesson-pipeline tests, four
+  work-time-matrix tests, six topic-route tests, and fifteen projectile-preview
+  tests pass (three skipped because gfortran is unavailable), along with
+  Python compilation and `git diff --check`. The full native preview could not
+  be run because SBCL, gfortran, Cargo, FFmpeg, and FFprobe are unavailable.
 - Added
   [`SAEM_UNIFIED_BUNDLE_CAPABILITIES.md`](SAEM_UNIFIED_BUNDLE_CAPABILITIES.md),
   an inventory of the intact 199-entry source snapshot, its current video
   crosswalk, and the bundle-retirement gate. The snapshot remains in place.
-- Verified: four ATSW projection tests, eleven lesson-pipeline tests, and
-  Python compilation of the changed modules pass. No physical ATSW witness or
-  rendered video is claimed by this planning-only change.
-- Next: review the ATSW mathematical contract and develop independent,
-  exact witnesses before representing any physical quantity as verified.
-  Keep explicit claim-to-page mapping and its attestation pending until a
-  reviewed identity/signature contract exists.
+- Next: integrate the authored projectile lesson's narration/timeline with the
+  multi-language preview through versioned engine adapters and the shared
+  scene contract. Keep the C17 kernel as validator/journal boundary—not a
+  media renderer—and keep claim-to-page attestations pending until their
+  contract is explicit.
 
 ## Previous handoff — 2026-12-05
 

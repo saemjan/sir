@@ -13,6 +13,11 @@ class TopicToVideoTests(unittest.TestCase):
         self.assertEqual(entry.key, "faraday_induction")
         self.assertEqual(entry.video_id, "feynman-faraday-induction")
 
+    def test_alias_resolves_to_projectile_lesson(self):
+        entry = resolve_topic("parabolic trajectory")
+        self.assertEqual(entry.key, "projectile_motion")
+        self.assertEqual(entry.video_id, "qcos-projectile-motion-lesson")
+
     def test_uncovered_topic_fails_with_available_topic(self):
         with self.assertRaisesRegex(
                 ValueError, "not in the local RTM index.*Faraday"):
@@ -65,6 +70,34 @@ class TopicToVideoTests(unittest.TestCase):
                 unified_matrix["rtm_resolution"]["rtm_entry"],
                 "faraday_induction",
             )
+
+    def test_projectile_topic_builds_integrated_draft_review_package(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            output_dir = Path(temp) / "projectile"
+            self.assertEqual(
+                run_topic("projectile motion", output_dir=output_dir), 0)
+
+            pipeline = json.loads(
+                (output_dir / "pipeline.json").read_text(encoding="utf-8"))
+            witness = json.loads(
+                (output_dir / "projectile_witness.json").read_text(
+                    encoding="utf-8"))
+            claims = json.loads(
+                (output_dir / "claim_verification.json").read_text(
+                    encoding="utf-8"))
+            resolution = json.loads(
+                (output_dir / "topic_resolution.json").read_text(
+                    encoding="utf-8"))
+
+            self.assertEqual(pipeline["state"], "validated")
+            self.assertEqual(pipeline["render_mode"], "validate_only")
+            self.assertEqual(resolution["rtm_entry"], "projectile_motion")
+            self.assertIn("projectile_witness", pipeline["artifacts"])
+            self.assertEqual(witness["request_sha256"],
+                             pipeline["request_sha256"])
+            self.assertTrue(all(
+                claim["verdict"] == "PENDING"
+                for claim in claims["claims"]))
 
     def test_topic_catalog_rejects_non_original_draft_requests(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:

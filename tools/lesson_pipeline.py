@@ -33,6 +33,7 @@ from tools.unified_space_time_matrix import build_unified_space_time_matrix
 from tools.source_evidence import build_source_evidence
 from tools.claim_verification import build_claim_verification
 from tools.atsw_matrix import build_atsw_matrix
+from tools.projectile_witness import build_projectile_witness
 
 
 def _sha256(path: Path) -> str:
@@ -71,7 +72,8 @@ def write_review_html(manifest: dict, path: Path,
                       unified_matrix: dict | None = None,
                       source_evidence: dict | None = None,
                       claim_verification: dict | None = None,
-                      atsw_matrix: dict | None = None) -> None:
+                      atsw_matrix: dict | None = None,
+                      projectile_witness: dict | None = None) -> None:
     source_by_id = {source["id"]: source for source in manifest["sources"]}
     parts = [
         "<!doctype html><html lang=\""
@@ -189,6 +191,17 @@ def write_review_html(manifest: dict, path: Path,
             "field volume, observer worldline, or conservation witness. "
             "<a href=\"atsw_matrix.json\">Open ATSW projection</a></p>"
         )
+    if projectile_witness is not None:
+        parts.append(
+            "<h2>Exact projectile model witness (limited)</h2>"
+            "<p>This checks exact symbolic model identities and records the "
+            "60-sample physical-time to 120-frame illustrative-animation "
+            "contract. It does not evaluate trigonometry numerically or "
+            "compare rendered frames. SI units are assumed, not validated; "
+            "narration, source accuracy, physical assumptions, and claim "
+            "approval remain unverified. "
+            "<a href=\"projectile_witness.json\">Open exact witness</a></p>"
+        )
     parts.append("<h2>Narration and evidence map</h2>")
     for index, segment in enumerate(manifest["segments"], start=1):
         cited = [source_by_id[source_id]["title"]
@@ -276,7 +289,8 @@ def register_review_artifacts(record: dict, output_dir: Path,
                               unified_matrix_path: Path,
                               source_evidence_path: Path,
                               claim_verification_path: Path,
-                              atsw_matrix_path: Path) -> None:
+                              atsw_matrix_path: Path,
+                              projectile_witness_path: Path | None = None) -> None:
     record["artifacts"].update({
         "csv": {"path": csv_path.name, "sha256": _sha256(csv_path)},
         "manifest": {
@@ -317,6 +331,11 @@ def register_review_artifacts(record: dict, output_dir: Path,
             "sha256": _sha256(output_dir / "review.html"),
         },
     })
+    if projectile_witness_path is not None:
+        record["artifacts"]["projectile_witness"] = {
+            "path": projectile_witness_path.name,
+            "sha256": _sha256(projectile_witness_path),
+        }
 
 
 def _run(command: list[str], env: dict[str, str], label: str) -> subprocess.CompletedProcess:
@@ -378,10 +397,12 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
                    allow_nan=False) + "\n",
         encoding="utf-8",
     )
+    projectile_witness = build_projectile_witness(manifest)
     work_time_matrix = build_work_time_matrix(
         manifest, render_requested=render, rtm_resolution=rtm_resolution,
         source_evidence=source_evidence,
-        claim_verification=claim_verification)
+        claim_verification=claim_verification,
+        projectile_witness=projectile_witness)
     work_time_matrix_path = output_dir / "work_time_matrix.json"
     work_time_matrix_path.write_text(
         json.dumps(work_time_matrix, ensure_ascii=False, indent=2) + "\n",
@@ -403,6 +424,16 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
         + "\n",
         encoding="utf-8",
     )
+    projectile_witness_path = None
+    if projectile_witness is not None:
+        projectile_witness_path = output_dir / "projectile_witness.json"
+        projectile_witness_path.write_text(
+            json.dumps(
+                projectile_witness, ensure_ascii=False, indent=2,
+                allow_nan=False,
+            ) + "\n",
+            encoding="utf-8",
+        )
     topic_resolution_path = None
     if rtm_resolution is not None:
         topic_resolution_path = output_dir / "topic_resolution.json"
@@ -414,7 +445,8 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
         )
     write_review_html(
         manifest, output_dir / "review.html", work_time_matrix, unified_matrix,
-        source_evidence, claim_verification, atsw_matrix)
+        source_evidence, claim_verification, atsw_matrix,
+        projectile_witness)
     memory_path = output_dir / "lesson_memory.json"
     write_lesson_memory(manifest, memory_path)
     write_captions(manifest, output_dir / "captions.srt",
@@ -437,7 +469,8 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
     register_review_artifacts(
         record, output_dir, csv_path, manifest_path, memory_path,
         work_time_matrix_path, unified_matrix_path, source_evidence_path,
-        claim_verification_path, atsw_matrix_path)
+        claim_verification_path, atsw_matrix_path,
+        projectile_witness_path)
     if topic_resolution_path is not None:
         record["artifacts"]["topic_resolution"] = {
             "path": topic_resolution_path.name,

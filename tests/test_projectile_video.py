@@ -105,6 +105,25 @@ class ProjectileVideoTests(unittest.TestCase):
                 20.0, 45.0, 9.81, 2.0, 61,
             )
 
+    def test_projectile_sample_frame_schedule_covers_animation(self):
+        self.assertEqual(
+            projectile_video.animation_frame_for_sample(0), 0)
+        self.assertEqual(
+            projectile_video.animation_frame_for_sample(
+                projectile_video.SAMPLE_COUNT - 1),
+            projectile_video.FRAME_COUNT - 1,
+        )
+        self.assertEqual(
+            len({
+                projectile_video.animation_frame_for_sample(index)
+                for index in range(projectile_video.SAMPLE_COUNT)
+            }),
+            projectile_video.SAMPLE_COUNT,
+        )
+        with self.assertRaisesRegex(ValueError, "outside the sampling contract"):
+            projectile_video.animation_frame_for_sample(
+                projectile_video.SAMPLE_COUNT)
+
     def test_fortran_oscillator_samples_match_independent_reference(self):
         if not shutil.which("gfortran"):
             self.skipTest("gfortran is unavailable")
