@@ -1,0 +1,6 @@
+{
+  "model": "harmonic_oscillator",
+  "title": "Simple Harmonic Motion",
+  "amplitude_m": 1.0,
+  "frequency_hz": 0.5
+}

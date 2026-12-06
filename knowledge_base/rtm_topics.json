@@ -1,0 +1,20 @@
+{
+  "schema_version": 1,
+  "topics": [
+    {
+      "id": "faraday_induction",
+      "title": "Faraday's law of induction",
+      "aliases": [
+        "Faraday's law",
+        "Faraday law of induction",
+        "Faraday induction",
+        "electromagnetic induction",
+        "changing magnetic flux",
+        "changing magnetic field creates an electric field"
+      ],
+      "request": "examples/lesson_requests/feynman-faraday-induction.json",
+      "video_id": "feynman-faraday-induction",
+      "source_status": "bibliographic locator needs edition-specific review"
+    }
+  ]
+}

@@ -1,0 +1,1066 @@
+name: 🎬 QCOS Build, Batch Render, and Lecture Pipeline
+
+on:
+  push:
+  pull_request:
+  workflow_dispatch:
+    inputs:
+      csv:
+        description: "CSV file to validate/render"
+        required: false
+        default: "content_batch.csv"
+      lesson_request:
+        description: "Optional versioned JSON lesson request (compiled through QCOS gates)"
+        required: false
+        default: ""
+      only:
+        description: "Optional comma-separated video_id list"
+        required: false
+        default: ""
+      format:
+        description: "Batch selection: shorts, long-form lectures (>90s), or all"
+        type: choice
+        options:
+          - all
+          - short
+          - lecture
+        required: false
+        default: all
+      content_rights_confirmed:
+        description: "Confirm selected content is original/authorized and does not imitate a creator's distinctive style"
+        type: boolean
+        required: false
+        default: false
+      draft:
+        description: "Draft render mode"
+        type: boolean
+        required: false
+        default: true
+      require_oracle:
+        description: "Require physics oracle gate"
+        type: boolean
+        required: false
+        default: true
+      require_qa:
+        description: "Require visual QA gate"
+        type: boolean
+        required: false
+        default: true
+      enable_full_render:
+        description: "Enable full audio/render pipeline (manual review; no YouTube publishing)"
+        type: boolean
+        required: false
+        default: false
+      lesson_renderer:
+        description: "Renderer for lesson_request: external draft preview or the legacy Manim production path"
+        type: choice
+        options:
+          - external_preview
+          - manim
+        required: false
+        default: external_preview
+
+concurrency:
+  group: render-shorts-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  phase-0-bootstrap:
+    name: "🧭 Phase 0: Bootstrap & Manifest"
+    runs-on: ubuntu-latest
+
+    outputs:
+      csv: ${{ steps.manifest.outputs.csv }}
+      lesson_request: ${{ steps.manifest.outputs.lesson_request }}
+      only: ${{ steps.manifest.outputs.only }}
+      format: ${{ steps.manifest.outputs.format }}
+      content_rights_confirmed: ${{ steps.manifest.outputs.content_rights_confirmed }}
+      draft: ${{ steps.manifest.outputs.draft }}
+      require_oracle: ${{ steps.manifest.outputs.require_oracle }}
+      require_qa: ${{ steps.manifest.outputs.require_qa }}
+      enable_full_render: ${{ steps.manifest.outputs.enable_full_render }}
+      lesson_renderer: ${{ steps.manifest.outputs.lesson_renderer }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Create manifest and phase summary
+        id: manifest
+        env:
+          INPUT_CSV: ${{ inputs.csv }}
+          INPUT_LESSON_REQUEST: ${{ inputs.lesson_request }}
+          INPUT_ONLY: ${{ inputs.only }}
+          INPUT_FORMAT: ${{ inputs.format }}
+          INPUT_CONTENT_RIGHTS_CONFIRMED: ${{ inputs.content_rights_confirmed }}
+          INPUT_DRAFT: ${{ inputs.draft }}
+          INPUT_REQUIRE_ORACLE: ${{ inputs.require_oracle }}
+          INPUT_REQUIRE_QA: ${{ inputs.require_qa }}
+          INPUT_ENABLE_FULL_RENDER: ${{ inputs.enable_full_render }}
+          INPUT_LESSON_RENDERER: ${{ inputs.lesson_renderer }}
+        run: |
+          mkdir -p reports
+
+          python3 - <<'PY'
+          import datetime
+          import json
+          import os
+          import pathlib
+
+          csv = os.environ.get("INPUT_CSV") or "content_batch.csv"
+          lesson_request = os.environ.get("INPUT_LESSON_REQUEST", "").strip()
+          only = os.environ.get("INPUT_ONLY", "")
+          batch_format = os.environ.get("INPUT_FORMAT") or "all"
+          if batch_format not in {"all", "short", "lecture"}:
+              raise SystemExit(f"Unsupported batch format: {batch_format}")
+          if any(char in csv + only + lesson_request for char in "\r\n"):
+              raise SystemExit("Input paths and video ID list must be single-line values.")
+          request_status = ""
+          if lesson_request:
+              root = pathlib.Path(".").resolve()
+              request_path = (root / lesson_request).resolve()
+              if (root not in request_path.parents
+                      or request_path.suffix.lower() != ".json"
+                      or not request_path.is_file()):
+                  raise SystemExit(
+                      "Lesson request must be an existing JSON file inside the repository."
+                  )
+              try:
+                  request_data = json.loads(request_path.read_text(encoding="utf-8"))
+              except (OSError, json.JSONDecodeError) as exc:
+                  raise SystemExit(f"Cannot read lesson request: {exc}") from exc
+              if not isinstance(request_data, dict):
+                  raise SystemExit("Lesson request root must be a JSON object.")
+              request_status = request_data.get("review_status", "")
+              if request_status not in {"draft", "reviewed"}:
+                  raise SystemExit("Lesson request has an unsupported review_status.")
+              csv = "reports/lesson-request-content.csv"
+          content_rights_confirmed = (
+              os.environ.get("INPUT_CONTENT_RIGHTS_CONFIRMED", "false").lower() == "true"
+          )
+          input_draft = os.environ.get("INPUT_DRAFT")
+          draft = input_draft.lower() == "true" if input_draft else True
+          if request_status == "draft":
+              draft = True
+          require_oracle = os.environ.get("INPUT_REQUIRE_ORACLE", "false").lower() == "true"
+          require_qa = os.environ.get("INPUT_REQUIRE_QA", "false").lower() == "true"
+          enable_full_render = os.environ.get("INPUT_ENABLE_FULL_RENDER", "false").lower() == "true"
+          lesson_renderer = os.environ.get("INPUT_LESSON_RENDERER") or "external_preview"
+          if lesson_renderer not in {"external_preview", "manim"}:
+              raise SystemExit(f"Unsupported lesson renderer: {lesson_renderer}")
+
+          manifest = {
+              "timestamp": datetime.datetime.utcnow().isoformat() + "Z",
+              "ref": os.environ["GITHUB_REF"],
+              "sha": os.environ["GITHUB_SHA"],
+              "actor": os.environ["GITHUB_ACTOR"],
+              "event": os.environ["GITHUB_EVENT_NAME"],
+              "csv": csv,
+              "lesson_request": lesson_request,
+              "review_status": request_status,
+              "only": only,
+              "format": batch_format,
+              "content_rights_confirmed": content_rights_confirmed,
+              "draft": draft,
+              "require_oracle": require_oracle,
+              "require_qa": require_qa,
+              "enable_full_render": enable_full_render,
+              "lesson_renderer": lesson_renderer,
+          }
+
+          pathlib.Path("reports/manifest.json").write_text(
+              json.dumps(manifest, indent=2),
+              encoding="utf-8",
+          )
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## 🧭 Phase 0: Bootstrap & Manifest\n\n")
+              f.write("| Setting | Value |\n")
+              f.write("|---|---|\n")
+              f.write(f"| CSV | `{csv}` |\n")
+              f.write(f"| Lesson request | `{lesson_request or 'not used'}` |\n")
+              if request_status == "draft":
+                  f.write("| Request review status | `draft` (draft render enforced) |\n")
+              f.write(f"| Only | `{only or 'all rows'}` |\n")
+              f.write(f"| Batch format | `{batch_format}` |\n")
+              f.write(f"| Content rights confirmed | `{content_rights_confirmed}` |\n")
+              f.write(f"| Draft | `{draft}` |\n")
+              f.write(f"| Require oracle | `{require_oracle}` |\n")
+              f.write(f"| Require QA | `{require_qa}` |\n")
+              f.write(f"| Full render | `{enable_full_render}` |\n")
+              f.write(f"| Lesson renderer | `{lesson_renderer}` |\n")
+              f.write("\nManifest written to `reports/manifest.json`.\n")
+
+          with open(os.environ["GITHUB_OUTPUT"], "a", encoding="utf-8") as f:
+              f.write(f"csv={csv}\n")
+              f.write(f"lesson_request={lesson_request}\n")
+              f.write(f"only={only}\n")
+              f.write(f"format={batch_format}\n")
+              f.write(f"content_rights_confirmed={'true' if content_rights_confirmed else 'false'}\n")
+              f.write(f"draft={'true' if draft else 'false'}\n")
+              f.write(f"require_oracle={'true' if require_oracle else 'false'}\n")
+              f.write(f"require_qa={'true' if require_qa else 'false'}\n")
+              f.write(f"enable_full_render={'true' if enable_full_render else 'false'}\n")
+              f.write(f"lesson_renderer={lesson_renderer}\n")
+          PY
+
+      - name: Upload bootstrap reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase0-bootstrap-reports
+          path: reports/
+          if-no-files-found: ignore
+
+  phase-1-compiler:
+    name: "🧬 Phase 1: Compiler / C++ Core"
+    runs-on: ubuntu-latest
+    needs: phase-0-bootstrap
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Record compiler/toolchain information
+        run: |
+          {
+            echo "Compiler probe:"
+            echo
+            g++ --version 2>&1 || true
+            echo
+            clang++ --version 2>&1 || true
+            echo
+            c++ --version 2>&1 || true
+            echo
+            python3 --version
+          } > reports/compiler.txt
+
+          cat reports/compiler.txt >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Build core
+        run: |
+          set -o pipefail
+          python3 tools/build.py all 2>&1 | tee reports/build.log
+
+      - name: Verify source/body id
+        run: |
+          set -o pipefail
+          python3 tools/build.py verify 2>&1 | tee reports/verify.log
+
+      - name: CLI source id smoke
+        run: |
+          ./build/saem_cli --source-id | tee reports/source_id.txt
+
+      - name: Core method smoke tests
+        run: |
+          python3 - <<'PY'
+          import json
+          import pathlib
+          import subprocess
+
+          methods = [
+              "gen.topics",
+              "core.methods",
+              "qcos.boot",
+          ]
+
+          results = []
+
+          for i, method in enumerate(methods, start=1):
+              req = {
+                  "id": i,
+                  "method": method,
+                  "args": {},
+              }
+
+              proc = subprocess.run(
+                  ["./build/saem_cli"],
+                  input=json.dumps(req),
+                  capture_output=True,
+                  text=True,
+                  timeout=60,
+              )
+
+              out = proc.stdout.strip()
+              try:
+                  payload = json.loads(out)
+              except Exception as e:
+                  payload = {
+                      "ok": False,
+                      "error": f"non-JSON response: {e}: {out[:200]}",
+                  }
+
+              ok = payload.get("ok") is True
+              results.append(
+                  {
+                      "method": method,
+                      "ok": ok,
+                      "error": payload.get("error"),
+                  }
+              )
+
+              if not ok:
+                  raise SystemExit(f"core smoke failed for {method}: {payload.get('error')}")
+
+          pathlib.Path("reports/core_smoke.json").write_text(
+              json.dumps(results, indent=2),
+              encoding="utf-8",
+          )
+
+          print("Core smoke tests passed.")
+          PY
+
+      - name: Write success summary
+        if: success()
+        run: |
+          SOURCE_ID="$(./build/saem_cli --source-id || echo unknown)"
+          BINARY_BYTES="$(stat -c%s build/saem_cli 2>/dev/null || echo 0)"
+
+          {
+            echo "## 🧬 Phase 1: Compiler / C++ Core"
+            echo ""
+            echo "| Check | Result |"
+            echo "|---|---|"
+            echo "| Build | ✅ passed |"
+            echo "| Verify | ✅ passed |"
+            echo "| Source-id smoke | ✅ passed |"
+            echo "| Method smoke | ✅ passed |"
+            echo ""
+            echo "- Source ID: \`${SOURCE_ID}\`"
+            echo "- Binary size: \`${BINARY_BYTES}\` bytes"
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write failure summary
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Phase 1 failed: Compiler / C++ Core"
+            echo ""
+            echo "### Last 120 lines of build log"
+            echo ""
+            echo '```text'
+            tail -n 120 reports/build.log 2>/dev/null || echo "No build log found."
+            echo '```'
+            echo ""
+            echo "### Last 80 lines of verify log"
+            echo ""
+            echo '```text'
+            tail -n 80 reports/verify.log 2>/dev/null || echo "No verify log found."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload compiler/core reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase1-compiler-reports
+          path: reports/
+          if-no-files-found: ignore
+
+      - name: Upload core binary
+        if: success()
+        uses: actions/upload-artifact@v4
+        with:
+          name: saem-cli-linux
+          path: build/saem_cli
+          if-no-files-found: error
+
+  phase-2-content-gates:
+    name: "🧪 Phase 2: Content / Schema / Oracle Gates"
+    runs-on: ubuntu-latest
+    needs:
+      - phase-0-bootstrap
+      - phase-1-compiler
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Validate CSV content gates
+        env:
+          SELECTED_CSV: ${{ needs.phase-0-bootstrap.outputs.csv }}
+          LESSON_REQUEST: ${{ needs.phase-0-bootstrap.outputs.lesson_request }}
+          LESSON_RENDERER: ${{ needs.phase-0-bootstrap.outputs.lesson_renderer }}
+          REQUIRE_ORACLE: ${{ needs.phase-0-bootstrap.outputs.require_oracle }}
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+          import sys
+
+          sys.path.insert(0, str(pathlib.Path(".").resolve()))
+
+          import schema_validator
+
+          selected = os.environ.get("SELECTED_CSV", "content_batch.csv")
+          request = os.environ.get("LESSON_REQUEST", "").strip()
+          if request:
+              from tools.lesson_request import compile_request
+              selected = str(compile_request(
+                  pathlib.Path(request), pathlib.Path(selected)))
+          require_oracle = os.environ.get("REQUIRE_ORACLE", "false") == "true"
+
+          candidates = []
+
+          selected_path = pathlib.Path(selected)
+          if selected_path.exists():
+              candidates.append(selected_path)
+          else:
+              print(f"[WARN] selected CSV not found: {selected}")
+
+          examples = pathlib.Path("examples")
+          if examples.exists():
+              candidates.extend(sorted(examples.glob("*.csv")))
+
+          root_csvs = sorted(pathlib.Path(".").glob("*.csv"))
+          candidates.extend(root_csvs)
+
+          unique = []
+          seen = set()
+
+          for path in candidates:
+              resolved = path.resolve()
+              if resolved not in seen:
+                  seen.add(resolved)
+                  unique.append(path)
+
+          summary = []
+          failed_files = 0
+
+          for path in unique:
+              rows, errors, warnings = schema_validator.validate_csv(
+                  path,
+                  require_oracle=require_oracle,
+              )
+
+              entry = {
+                  "csv": str(path),
+                  "rows": len(rows),
+                  "errors": len(errors),
+                  "warnings": len(warnings),
+                  "error_messages": errors[:50],
+                  "warning_messages": warnings[:50],
+              }
+
+              summary.append(entry)
+
+              if errors:
+                  failed_files += 1
+
+          pathlib.Path("reports/schema_summary.json").write_text(
+              json.dumps(summary, indent=2),
+              encoding="utf-8",
+          )
+
+          with open(os.environ["GITHUB_STEP_SUMMARY"], "a", encoding="utf-8") as f:
+              f.write("## 🧪 Phase 2: Content / Schema / Oracle Gates\n\n")
+
+              if not unique:
+                  f.write("No CSV files were found to validate.\n")
+              else:
+                  f.write("| CSV | Rows | Errors | Warnings | Result |\n")
+                  f.write("|---|---:|---:|---:|---|\n")
+
+                  for entry in summary:
+                      result = "✅" if entry["errors"] == 0 else "❌"
+                      f.write(
+                          f"| `{entry['csv']}` | {entry['rows']} | "
+                          f"{entry['errors']} | {entry['warnings']} | {result} |\n"
+                      )
+
+                  f.write("\n")
+
+                  for entry in summary:
+                      if entry["error_messages"]:
+                          f.write(f"### ❌ Errors in `{entry['csv']}`\n\n")
+                          for msg in entry["error_messages"]:
+                              f.write(f"- {msg}\n")
+                          f.write("\n")
+
+                      if entry["warning_messages"]:
+                          f.write(f"### ⚠️ Warnings in `{entry['csv']}`\n\n")
+                          for msg in entry["warning_messages"]:
+                              f.write(f"- {msg}\n")
+                          f.write("\n")
+
+          if failed_files:
+              raise SystemExit(f"{failed_files} CSV file(s) failed content validation.")
+          PY
+
+      - name: Write failure summary
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Phase 2 failed: Content / Schema / Oracle Gates"
+            echo ""
+            echo "See \`reports/schema_summary.json\` for full machine-readable details."
+            echo ""
+            if [ -f reports/schema_summary.json ]; then
+              echo '```json'
+              head -n 200 reports/schema_summary.json
+              echo '```'
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload content gate reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase2-content-reports
+          path: reports/
+          if-no-files-found: ignore
+
+  phase-3-python-factory:
+    name: "🐍 Phase 3: Python Factory Static Checks"
+    runs-on: ubuntu-latest
+    needs:
+      - phase-0-bootstrap
+      - phase-1-compiler
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Prepare reports directory
+        run: mkdir -p reports
+
+      - name: Syntax-check Python factory files
+        run: |
+          mkdir -p reports
+
+          CANDIDATES=(
+            batch_runner.py
+            render_universal.py
+            generate_audio.py
+            schema_validator.py
+            core_processor.py
+            make_batch.py
+            saem/qcos_shell.py
+            tools/build.py
+            tools/grow.py
+            tools/ledger.py
+            tools/batch_selection.py
+            tools/lesson_request.py
+            tools/lesson_pipeline.py
+            tools/external_lesson_preview.py
+            tools/preview_audio.py
+            tools/projectile_video.py
+            tools/physics_oracle.py
+            tools/visual_qa.py
+            tools/word_sync.py
+            tests/test_video_pipeline.py
+            tests/test_lesson_request.py
+            tests/test_lesson_pipeline.py
+            tests/test_projectile_video.py
+          )
+
+          EXISTING=()
+
+          for f in "${CANDIDATES[@]}"; do
+            if [ -f "$f" ]; then
+              EXISTING+=("$f")
+            fi
+          done
+
+          if [ "${#EXISTING[@]}" -eq 0 ]; then
+            echo "No Python factory files found to check." | tee -a "$GITHUB_STEP_SUMMARY"
+            exit 0
+          fi
+
+          printf '%s\n' "${EXISTING[@]}" > reports/python_checked_files.txt
+
+          set -o pipefail
+          python3 -m py_compile "${EXISTING[@]}" 2>&1 | tee reports/python_syntax.log
+
+          {
+            echo "## 🐍 Phase 3: Python Factory Static Checks"
+            echo ""
+            echo "| File | Result |"
+            echo "|---|---|"
+            for f in "${EXISTING[@]}"; do
+              echo "| \`$f\` | ✅ syntax OK |"
+            done
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Write failure summary
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Phase 3 failed: Python Factory Static Checks"
+            echo ""
+            echo '```text'
+            tail -n 160 reports/python_syntax.log 2>/dev/null || echo "No Python syntax log found."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload Python static reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase3-python-reports
+          path: reports/
+          if-no-files-found: ignore
+
+  phase-3-qcos-native:
+    name: "🧩 Phase 3b: Cross-Language Preview and Native Tests"
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    needs:
+      - phase-0-bootstrap
+      - phase-1-compiler
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Setup .NET
+        uses: actions/setup-dotnet@v4
+        with:
+          dotnet-version: "8.0.x"
+
+      - name: Install Lisp, Fortran, and media tools
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg \
+            gfortran \
+            sbcl
+
+      - name: Install stable Rust toolchain
+        run: |
+          rustup toolchain install stable --profile minimal
+          rustup default stable
+          cargo --version
+
+      - name: Test C17 contracts, media demo, Rust animation, and audio
+        run: |
+          make -f Makefile.mk test-c17 test-mir test-media test-animation
+          python3 -m unittest discover -s tests -p 'test_projectile_video.py'
+          python3 -m unittest discover -s tests -p 'test_lesson_request.py'
+          python3 -m unittest discover -s tests -p 'test_lesson_pipeline.py'
+          python3 -m unittest discover -s tests -p 'test_video_pipeline.py'
+          make -f Makefile.mk projectile-preview \
+            ANIMATION_INPUT=examples/animations/projectile.json \
+            ANIMATION_OUTPUT=build/video/projectile-preview.mp4
+          make -f Makefile.mk projectile-preview \
+            ANIMATION_INPUT=examples/animations/harmonic-oscillator.json \
+            ANIMATION_OUTPUT=build/video/harmonic-oscillator-preview.mp4
+
+      - name: Upload cross-language projectile preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qcos-projectile-preview
+          path: |
+            build/video/projectile-preview.mp4
+            build/video/projectile-preview.manifest.json
+          if-no-files-found: ignore
+
+      - name: Upload cross-language oscillator preview
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qcos-harmonic-oscillator-preview
+          path: |
+            build/video/harmonic-oscillator-preview.mp4
+            build/video/harmonic-oscillator-preview.manifest.json
+          if-no-files-found: ignore
+
+  phase-4-full-render:
+    name: "🎬 Phase 4: Rights-Gated Audio / Video Batch Render"
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    if: >-
+      github.event_name == 'workflow_dispatch' &&
+      needs.phase-0-bootstrap.outputs.enable_full_render == 'true' &&
+      needs.phase-0-bootstrap.outputs.content_rights_confirmed == 'true'
+    needs:
+      - phase-0-bootstrap
+      - phase-1-compiler
+      - phase-2-content-gates
+      - phase-3-python-factory
+      - phase-3-qcos-native
+
+    env:
+      CSV: ${{ needs.phase-0-bootstrap.outputs.csv }}
+      ONLY: ${{ needs.phase-0-bootstrap.outputs.only }}
+      FORMAT: ${{ needs.phase-0-bootstrap.outputs.format }}
+      DRAFT: ${{ needs.phase-0-bootstrap.outputs.draft }}
+      REQUIRE_ORACLE: ${{ needs.phase-0-bootstrap.outputs.require_oracle }}
+      REQUIRE_QA: ${{ needs.phase-0-bootstrap.outputs.require_qa }}
+      LESSON_REQUEST: ${{ needs.phase-0-bootstrap.outputs.lesson_request }}
+      LESSON_RENDERER: ${{ needs.phase-0-bootstrap.outputs.lesson_renderer }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Setup Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install system media dependencies
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            ffmpeg \
+            pkg-config \
+            libcairo2-dev \
+            libpango1.0-dev \
+            python3-dev
+
+      - name: Install Python dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          if [ -n "$LESSON_REQUEST" ] && [ "$LESSON_RENDERER" = "external_preview" ]; then
+            python3 -m pip install Pillow imageio-ffmpeg gTTS
+          elif [ -f requirements.txt ]; then
+            pip install -r requirements.txt
+          else
+            echo "No requirements.txt found; continuing with minimal Python environment."
+          fi
+
+      - name: Rebuild core for render session
+        run: |
+          python3 tools/build.py cli
+
+      - name: Validate authorized long-form batch and run quality-gated renderer
+        run: |
+          mkdir -p reports logs
+
+          python3 - <<'PY'
+          import importlib.util
+          import os
+          import pathlib
+          import subprocess
+
+          summary_path = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+          request = os.environ.get("LESSON_REQUEST", "").strip()
+          if request:
+              request_path = pathlib.Path(request).resolve()
+              repository_root = pathlib.Path.cwd().resolve()
+              if repository_root not in request_path.parents:
+                  raise SystemExit("Lesson request must be inside the repository.")
+              cmd = [
+                  "python3", "tools/lesson_pipeline.py", str(request_path),
+                  "--rights-confirmed",
+              ]
+              if os.environ.get("LESSON_RENDERER") == "external_preview":
+                  cmd.append("--external-preview")
+              else:
+                  cmd.append("--render")
+                  if os.environ.get("DRAFT", "true") != "true":
+                      cmd.append("--production")
+              proc = subprocess.run(cmd, capture_output=True, text=True)
+              pathlib.Path("reports/render_stdout.log").write_text(
+                  proc.stdout, encoding="utf-8")
+              pathlib.Path("reports/render_stderr.log").write_text(
+                  proc.stderr, encoding="utf-8")
+              with summary_path.open("a", encoding="utf-8") as f:
+                  f.write("## 🎬 Request-driven QCOS lesson pipeline\n\n")
+                  f.write(f"- Request: `{request}`\n")
+                  f.write(f"- Resolution: `{'draft' if os.environ.get('DRAFT', 'true') == 'true' else 'production'}`\n")
+                  f.write("- Gates: current core, schema, physics oracle, renderer routes, "
+                          "audio, render, stitch, and visual QA\n")
+                  f.write("- Output: review package only; no publishing step\n\n")
+                  if proc.returncode:
+                      f.write("❌ Lesson pipeline failed.\n\n```text\n")
+                      f.write("\n".join(proc.stderr.splitlines()[-100:]))
+                      f.write("\n```\n")
+                  else:
+                      f.write("✅ Lesson package is ready for human review.\n")
+              if proc.returncode:
+                  raise SystemExit(proc.returncode)
+              raise SystemExit(0)
+          selected_csv = pathlib.Path(os.environ.get("CSV", "content_batch.csv")).resolve()
+          repository_root = pathlib.Path.cwd().resolve()
+          if repository_root not in selected_csv.parents:
+              raise SystemExit("CSV input must be a file inside the checked-out repository.")
+
+          batch_format = os.environ.get("FORMAT", "all")
+          from tools.batch_selection import select_rows
+          _, rows = select_rows(
+              selected_csv,
+              only=os.environ.get("ONLY", ""),
+              batch_format=batch_format,
+          )
+          if not rows:
+              if batch_format == "lecture":
+                  raise SystemExit(
+                      "No long-form rows (>90 seconds) were selected. Add reviewed, "
+                      "authorized lecture entries to the CSV; current batch has none."
+                  )
+              raise SystemExit("No content rows match the requested batch selection.")
+
+          have_tts = importlib.util.find_spec("TTS") is not None
+          have_manim = importlib.util.find_spec("manim") is not None
+
+          with summary_path.open("a", encoding="utf-8") as f:
+              f.write("## 🎬 Phase 4: Full Render\n\n")
+              f.write("| Dependency | Available |\n|---|---|\n")
+              f.write(f"| TTS | {'✅' if have_tts else '❌'} |\n")
+              f.write(f"| Manim | {'✅' if have_manim else '❌'} |\n")
+              f.write("\n| Batch setting | Value |\n|---|---|\n")
+              f.write(f"| Selected rows | {len(rows)} |\n")
+              f.write(f"| Format | `{batch_format}` |\n\n")
+
+          if not (have_tts and have_manim):
+              raise SystemExit(
+                  "Full render dependencies are unavailable; refusing a "
+                  "success-shaped skipped render."
+              )
+
+          cmd = [
+              "python3",
+              "batch_runner.py",
+              "--csv",
+              os.environ.get("CSV", "content_batch.csv"),
+              "--retries",
+              "1",
+              "--format",
+              batch_format,
+              "--require-schema",
+              "--require-oracle",
+              "--require-core",
+              "--require-routes",
+              "--require-novelty",
+          ]
+
+          if os.environ.get("DRAFT", "true") == "true":
+              cmd.append("--draft")
+
+          if os.environ.get("REQUIRE_ORACLE", "true") == "true":
+              cmd.append("--require-oracle")
+
+          if os.environ.get("REQUIRE_QA", "true") == "true":
+              cmd.append("--require-qa")
+
+          only = os.environ.get("ONLY", "").strip()
+          if only:
+              cmd.extend(["--only", only])
+
+          proc = subprocess.run(
+              cmd,
+              capture_output=True,
+              text=True,
+          )
+
+          pathlib.Path("reports/render_stdout.log").write_text(
+              proc.stdout,
+              encoding="utf-8",
+          )
+          pathlib.Path("reports/render_stderr.log").write_text(
+              proc.stderr,
+              encoding="utf-8",
+          )
+
+          with summary_path.open("a", encoding="utf-8") as f:
+              f.write("Command:\n\n")
+              f.write("```bash\n")
+              f.write(" ".join(cmd))
+              f.write("\n```\n\n")
+
+              if proc.returncode == 0:
+                  f.write("✅ Render pipeline completed.\n")
+              else:
+                  f.write("❌ Render pipeline failed.\n\n")
+                  f.write("### Render stderr tail\n\n")
+                  f.write("```text\n")
+                  f.write("\n".join(proc.stderr.splitlines()[-120:]))
+                  f.write("\n```\n")
+
+          if proc.returncode != 0:
+              raise SystemExit(1)
+          PY
+
+      - name: Summarize render ledger
+        if: always()
+        run: |
+          python3 - <<'PY'
+          import json
+          import os
+          import pathlib
+
+          ledger = pathlib.Path("logs/render_ledger.jsonl")
+          summary_path = pathlib.Path(os.environ["GITHUB_STEP_SUMMARY"])
+
+          if not ledger.exists():
+              with summary_path.open("a", encoding="utf-8") as f:
+                  f.write("\nNo render ledger was produced.\n")
+              raise SystemExit(0)
+
+          entries = []
+          for line in ledger.read_text(encoding="utf-8").splitlines():
+              line = line.strip()
+              if not line:
+                  continue
+              try:
+                  entries.append(json.loads(line))
+              except Exception:
+                  continue
+
+          ok = sum(1 for e in entries if e.get("status") == "ok")
+          failed = sum(1 for e in entries if e.get("status") != "ok")
+
+          pathlib.Path("reports/render_ledger_summary.json").write_text(
+              json.dumps(entries, indent=2),
+              encoding="utf-8",
+          )
+
+          with summary_path.open("a", encoding="utf-8") as f:
+              f.write("\n### 📒 Render ledger summary\n\n")
+              f.write("| Metric | Value |\n")
+              f.write("|---|---:|\n")
+              f.write(f"| Total entries | {len(entries)} |\n")
+              f.write(f"| OK | {ok} |\n")
+              f.write(f"| Failed / other | {failed} |\n\n")
+
+              if entries:
+                  f.write("| video_id | status | error |\n")
+                  f.write("|---|---|---|\n")
+                  for e in entries[-30:]:
+                      vid = e.get("video_id", "?")
+                      status = e.get("status", "?")
+                      error = str(e.get("error", ""))[:80]
+                      f.write(f"| `{vid}` | {status} | {error} |\n")
+          PY
+
+      - name: Write failure summary
+        if: failure()
+        run: |
+          {
+            echo "## ❌ Phase 4 failed: Full Render"
+            echo ""
+            echo "### render stderr tail"
+            echo ""
+            echo '```text'
+            tail -n 160 reports/render_stderr.log 2>/dev/null || echo "No render stderr log found."
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Upload render reports
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: phase4-render-reports
+          path: |
+            reports/
+            logs/
+          if-no-files-found: ignore
+
+      - name: Upload rendered media if present
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: rendered-media
+          path: |
+            output_shorts/
+            media/
+            outputs/lessons/
+          if-no-files-found: ignore
+
+  phase-5-final-report:
+    name: "📊 Phase 5: Final Summary"
+    runs-on: ubuntu-latest
+    if: always()
+    needs:
+      - phase-0-bootstrap
+      - phase-1-compiler
+      - phase-2-content-gates
+      - phase-3-python-factory
+      - phase-3-qcos-native
+      - phase-4-full-render
+
+    steps:
+      - name: Write final pipeline summary
+        run: |
+          {
+            echo "## 📊 Final Development Phase Summary"
+            echo ""
+            echo "| Phase | Status |"
+            echo "|---|---|"
+            echo "| 🧭 Bootstrap | ${{ needs.phase-0-bootstrap.result }} |"
+            echo "| 🧬 Compiler / Core | ${{ needs.phase-1-compiler.result }} |"
+            echo "| 🧪 Content gates | ${{ needs.phase-2-content-gates.result }} |"
+            echo "| 🐍 Python factory | ${{ needs.phase-3-python-factory.result }} |"
+            echo "| 🧩 QCOS native tests | ${{ needs.phase-3-qcos-native.result }} |"
+            echo "| 🎬 Full render | ${{ needs.phase-4-full-render.result }} |"
+            echo ""
+          } >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Add failure guidance
+        run: |
+          {
+            if [ "${{ needs.phase-1-compiler.result }}" != "success" ]; then
+              echo "### ❌ Compiler/core failed"
+              echo ""
+              echo "Check Phase 1 logs and \`reports/build.log\` artifact."
+              echo ""
+            fi
+
+            if [ "${{ needs.phase-2-content-gates.result }}" != "success" ]; then
+              echo "### ❌ Content gates failed"
+              echo ""
+              echo "Check Phase 2 schema/oracle errors in \`reports/schema_summary.json\`."
+              echo ""
+            fi
+
+            if [ "${{ needs.phase-3-python-factory.result }}" != "success" ]; then
+              echo "### ❌ Python factory checks failed"
+              echo ""
+              echo "Check Phase 3 syntax logs."
+              echo ""
+            fi
+
+            if [ "${{ needs.phase-3-qcos-native.result }}" != "success" ]; then
+              echo "### ❌ QCOS native tests failed"
+              echo ""
+              echo "Check the C17, Rust animation, and projectile audio test logs."
+              echo ""
+            fi
+
+            if [ "${{ needs.phase-4-full-render.result }}" = "failure" ]; then
+              echo "### ❌ Full render failed"
+              echo ""
+              echo "Check Phase 4 render logs and ledger summary."
+              echo ""
+            fi
+
+            if [ "${{ needs.phase-4-full-render.result }}" = "skipped" ]; then
+              echo "### ℹ️ Full render skipped"
+              echo ""
+              echo "For a manual batch render, set \`enable_full_render=true\` and confirm \`content_rights_confirmed=true\`; output remains a review artifact and is not published to YouTube."
+              echo ""
+            fi
+          } >> "$GITHUB_STEP_SUMMARY"

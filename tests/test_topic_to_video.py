@@ -1,0 +1,96 @@
+import hashlib
+import json
+import tempfile
+import unittest
+from pathlib import Path
+
+from tools.topic_to_video import ROOT, resolve_topic, run_topic
+
+
+class TopicToVideoTests(unittest.TestCase):
+    def test_alias_resolves_to_curated_faraday_lesson(self):
+        entry = resolve_topic("Faraday's law of induction")
+        self.assertEqual(entry.key, "faraday_induction")
+        self.assertEqual(entry.video_id, "feynman-faraday-induction")
+
+    def test_uncovered_topic_fails_with_available_topic(self):
+        with self.assertRaisesRegex(
+                ValueError, "not in the local RTM index.*Faraday"):
+            resolve_topic("quantum entanglement")
+
+    def test_topic_builds_a_provenance_linked_draft_bundle(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            output_dir = Path(temp) / "bundle"
+            self.assertEqual(
+                run_topic("electromagnetic induction", output_dir=output_dir),
+                0,
+            )
+
+            receipt = json.loads(
+                (output_dir / "lesson.manifest.json").read_text(
+                    encoding="utf-8"))
+            pipeline = json.loads(
+                (output_dir / "pipeline.json").read_text(encoding="utf-8"))
+            resolution = json.loads(
+                (output_dir / "topic_resolution.json").read_text(
+                    encoding="utf-8"))
+            self.assertEqual(receipt["video_id"], "feynman-faraday-induction")
+            self.assertEqual(receipt["review_status"], "draft")
+            self.assertEqual(receipt["content_gate"], "passed")
+            self.assertFalse(pipeline["rights_confirmed"])
+            self.assertEqual(pipeline["state"], "validated")
+            self.assertEqual(resolution["rtm_entry"], "faraday_induction")
+            self.assertEqual(
+                resolution["match_mode"], "exact_normalized_alias")
+            self.assertRegex(resolution["rtm_index"]["sha256"], r"^[0-9a-f]{64}$")
+            topic_artifact = pipeline["artifacts"]["topic_resolution"]
+            self.assertEqual(topic_artifact["path"], "topic_resolution.json")
+            self.assertEqual(
+                topic_artifact["sha256"],
+                hashlib.sha256(
+                    (output_dir / "topic_resolution.json").read_bytes()
+                ).hexdigest(),
+            )
+            work_matrix = json.loads(
+                (output_dir / "work_time_matrix.json").read_text(
+                    encoding="utf-8"))
+            rtm_stage = next(
+                stage for stage in work_matrix["stages"]
+                if stage["engine"] == "RTM")
+            self.assertEqual(rtm_stage["state"], "resolved")
+            unified_matrix = json.loads(
+                (output_dir / "unified_space_time_matrix.json").read_text(
+                    encoding="utf-8"))
+            self.assertEqual(
+                unified_matrix["rtm_resolution"]["rtm_entry"],
+                "faraday_induction",
+            )
+
+    def test_topic_catalog_rejects_non_original_draft_requests(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            temporary = Path(temp)
+            request = json.loads(
+                (ROOT / "examples/lesson_requests/"
+                 "feynman-faraday-induction.json").read_text(encoding="utf-8"))
+            request["rights"]["basis"] = "licensed"
+            request_path = temporary / "licensed.json"
+            request_path.write_text(json.dumps(request), encoding="utf-8")
+            catalog_path = temporary / "catalog.json"
+            catalog_path.write_text(json.dumps({
+                "schema_version": 1,
+                "topics": [{
+                    "id": "test_topic",
+                    "title": "Test topic",
+                    "aliases": ["test topic"],
+                    "request": request_path.relative_to(ROOT).as_posix(),
+                    "video_id": "feynman-faraday-induction",
+                    "source_status": "test",
+                }],
+            }), encoding="utf-8")
+
+            with self.assertRaisesRegex(ValueError, "not eligible"):
+                resolve_topic("test topic", catalog_path=catalog_path)
+
+
+if __name__ == "__main__":
+    unittest.main()

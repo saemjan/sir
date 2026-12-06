@@ -1,0 +1,65 @@
+name: QCOS Topic Draft Video
+
+on:
+  workflow_dispatch:
+    inputs:
+      topic:
+        description: "Topic covered by the local RTM index (try Faraday's law of induction)"
+        type: string
+        required: true
+
+permissions:
+  contents: read
+
+jobs:
+  render-topic-draft:
+    name: Resolve, validate, and render one RTM topic
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    env:
+      TOPIC: ${{ inputs.topic }}
+
+    steps:
+      - name: Checkout
+        uses: actions/checkout@v4
+
+      - name: Set up Python
+        uses: actions/setup-python@v5
+        with:
+          python-version: "3.11"
+
+      - name: Install local rendering prerequisites
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y --no-install-recommends \
+            dvisvgm \
+            ffmpeg \
+            pkg-config \
+            libcairo2-dev \
+            libpango1.0-dev \
+            python3-dev \
+            texlive-latex-extra
+
+      - name: Install Manim and local XTTS dependencies
+        run: |
+          python3 -m pip install --upgrade pip
+          python3 -m pip install -r requirements.txt
+
+      - name: Verify the local media toolchain
+        run: |
+          dvisvgm --version
+          latex --version
+          ffmpeg -version
+          ffprobe -version
+
+      - name: Render the selected RTM draft
+        run: python3 tools/topic_to_video.py "$TOPIC" --render
+
+      - name: Upload the review package
+        if: always()
+        uses: actions/upload-artifact@v4
+        with:
+          name: qcos-topic-draft
+          path: outputs/lessons/
+          if-no-files-found: warn
+          retention-days: 14

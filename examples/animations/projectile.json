@@ -1,0 +1,6 @@
+{
+  "title": "Projectile Motion",
+  "speed_m_s": 20,
+  "angle_degrees": 45,
+  "gravity_m_s2": 9.81
+}

@@ -1,0 +1,8 @@
+[package]
+name = "qcos-graphic"
+version = "0.1.0"
+edition = "2021"
+
+[[bin]]
+name = "qcos_graphic"
+path = "src/main.rs"

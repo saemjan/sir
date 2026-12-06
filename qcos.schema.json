@@ -1,0 +1,616 @@
+{
+  "version": 3,
+  "core_version": "0.5.0",
+  "articles": {
+    "A0": "every answer is computed from the numbers in the question, never guessed",
+    "A1": "every number leaving the core prints exactly as the reference engine prints it",
+    "A2": "the door holds no hidden state; state travels in the JSON, in the caller's ledger",
+    "A3": "measurement and overwrite are the only irreversible acts; the core reports the debt",
+    "A4": "no belief is declared without Bernoulli's bar of moral certainty, 1000:1",
+    "A5": "the ledger is append-only; rules without machine checks remain hypotheses",
+    "A6": "the JavaScript bridge is a ruler, never a fallback",
+    "A7": "zone 0 precedes SIR: no hidden routes (niyyah), no riba or gharar or maysir mechanics (shari'ah), byte-parity or silence (mithaq)",
+    "A8": "memory is static and bounded: working 32, episodic 64, delegation 8; exhaustion is refusal, never growth",
+    "A9": "every transition records provenance (step, op, keys, pre_hash); the ledger is the core's conscience"
+  },
+  "caps": {
+    "MAXP": 0.95,
+    "MAX_NUDGE": 0.15,
+    "CAP_ATTEMPTS": 3,
+    "KEEP_DETAIL": 50,
+    "MAX_FACULTY": 4,
+    "WORKING_LIMIT": 32,
+    "EPISODIC_LIMIT": 64,
+    "KEY_MAX": 23,
+    "CIR_STEPS": 4096,
+    "MAX_DELEGATION": 8,
+    "MAX_ACTIONS": 64,
+    "NAME_MAX": 64,
+    "MAX_PROJECT_STOPS": 8
+  },
+  "methods": [
+    {
+      "name": "gen.make",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "id",
+          "ty": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "seed",
+          "ty": "Seed",
+          "required": false,
+          "default": 1
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.questionWith",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "id",
+          "ty": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "seed",
+          "ty": "Seed",
+          "required": false,
+          "default": 1
+        },
+        {
+          "name": "params",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.solve",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "id",
+          "ty": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "params",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.format",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "x",
+          "ty": "number",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "string"
+        }
+      ]
+    },
+    {
+      "name": "qcos.latch",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "key",
+          "ty": "Key",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "value",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "LatchResult"
+        }
+      ]
+    },
+    {
+      "name": "qcos.exec",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "cir",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "ExecResult"
+        }
+      ]
+    },
+    {
+      "name": "qcos.gate",
+      "kind": "gate",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "op",
+          "ty": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "args",
+          "ty": "Any",
+          "required": false,
+          "default": {}
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "qcos.zone0",
+      "kind": "gate",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "intent",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Zone0Verdict"
+        }
+      ]
+    },
+    {
+      "name": "qcos.boot",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "qcos.read",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "key",
+          "ty": "Key",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "ReadResult"
+        }
+      ]
+    },
+    {
+      "name": "qcos.snapshot",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "qcos.provenance",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "qcos.caps",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "CapReport"
+        }
+      ]
+    },
+    {
+      "name": "qcos.claim",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "id",
+          "ty": "uint32",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "ReadResult"
+        }
+      ]
+    },
+    {
+      "name": "qcos.complete",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "id",
+          "ty": "uint32",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "status",
+          "ty": "int32",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "LatchResult"
+        }
+      ]
+    },
+    {
+      "name": "qcos.lower",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "want",
+          "ty": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "key",
+          "ty": "Key",
+          "required": false,
+          "default": ""
+        },
+        {
+          "name": "value",
+          "ty": "Any",
+          "required": false,
+          "default": {}
+        },
+        {
+          "name": "target",
+          "ty": "string",
+          "required": false,
+          "default": "cpp"
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "qcos.cost",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "cir",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "qcos.shape",
+      "kind": "resident",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "topo",
+          "ty": "string",
+          "required": true,
+          "default": null
+        },
+        {
+          "name": "n",
+          "ty": "uint32",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "core.methods",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.topics",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.templates",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.demoBank",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "seed",
+          "ty": "Seed",
+          "required": false,
+          "default": 11
+        },
+        {
+          "name": "y0",
+          "ty": "int32",
+          "required": false,
+          "default": 0
+        },
+        {
+          "name": "y1",
+          "ty": "int32",
+          "required": false,
+          "default": 0
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.vectors",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    },
+    {
+      "name": "gen.hash32",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "s",
+          "ty": "string",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "number"
+        }
+      ]
+    },
+    {
+      "name": "gen.makeBatch",
+      "kind": "pure",
+      "lang": "cpp",
+      "ins": [
+        {
+          "name": "items",
+          "ty": "Any",
+          "required": true,
+          "default": null
+        }
+      ],
+      "outs": [
+        {
+          "name": "result",
+          "ty": "Any"
+        }
+      ]
+    }
+  ],
+  "structs": {
+    "LatchResult": [
+      {
+        "field": "ok",
+        "ty": "bool"
+      },
+      {
+        "field": "hash",
+        "ty": "string"
+      }
+    ],
+    "ReadResult": [
+      {
+        "field": "found",
+        "ty": "bool"
+      },
+      {
+        "field": "value",
+        "ty": "Any"
+      }
+    ],
+    "ExecResult": [
+      {
+        "field": "ok",
+        "ty": "bool"
+      },
+      {
+        "field": "hash",
+        "ty": "string"
+      },
+      {
+        "field": "trace",
+        "ty": "Any"
+      }
+    ],
+    "Zone0Verdict": [
+      {
+        "field": "pass",
+        "ty": "bool"
+      },
+      {
+        "field": "vector",
+        "ty": "string"
+      },
+      {
+        "field": "reason",
+        "ty": "string"
+      }
+    ],
+    "ProvenanceEntry": [
+      {
+        "field": "step",
+        "ty": "uint32"
+      },
+      {
+        "field": "op",
+        "ty": "string"
+      },
+      {
+        "field": "keys",
+        "ty": "Any"
+      },
+      {
+        "field": "pre_hash",
+        "ty": "string"
+      }
+    ],
+    "CapReport": [
+      {
+        "field": "working",
+        "ty": "uint32"
+      },
+      {
+        "field": "episodic",
+        "ty": "uint32"
+      },
+      {
+        "field": "delegated",
+        "ty": "uint32"
+      },
+      {
+        "field": "actions",
+        "ty": "uint32"
+      }
+    ]
+  }
+}

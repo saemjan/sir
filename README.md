@@ -1,0 +1,151 @@
+# QCOS Video Studio
+
+The local book-intake and narration slice is available; corpus-wide search and
+a production renderer remain incomplete.
+
+QCOS Video Studio is an offline-first workspace for turning a subject or a
+selected passage from a book into a clear, mathematically careful lesson-video
+plan. The long-term goal is a coordinated family of engines—RTM, WTM, FTM,
+VTM, MTM, and PTM—with language-specific work assigned to the right part of
+the system, then rendered as an elegant visual explanation.
+
+The teaching goal is intuitive and visual: motivate an idea, build it in
+small steps, show the mathematics, and check the result against evidence and
+independent calculations. Book-derived claims must retain page citations and
+rights status. The system must never turn an unreviewed preview into a
+published or authoritative lesson.
+
+## What works today
+
+This repository is an active prototype, not yet the complete QCOS family
+pipeline:
+
+- The C++ core and C17 scene-contract / Machine IR components are present.
+- Lisp produces deterministic lesson beats. Fortran supplies bounded
+  projectile and oscillator calculations. Rust contains a small scene and
+  animation library and renders bounded scenes through the QCS1 contract.
+- Python currently connects much of the authoring, validation, and preview
+  workflow. The native language components are not yet interchangeable engine
+  adapters.
+- The topic-to-video route resolves curated exact aliases to authored lesson
+  requests. RTM does not yet ingest or search the local book corpus.
+- The lesson pipeline can create review artifacts, including citations,
+  timing plans, and the illustrative unified space-time matrix. Its WTM output
+  is a proposed presentation timeline, not a live scheduler or engine receipt.
+- FTM has a draft-only source/page identity receipt, and VTM has a structural
+  claim receipt that leaves every claim `PENDING`. Neither verifies claim
+  meaning, scientific correctness, quote accuracy, reuse rights, or approval;
+  MTM and PTM are not yet integrated into the lesson route.
+- Local, bounded PDF/EPUB/TXT/Markdown extraction, eSpeak narration, and a
+  self-contained 10-second AVI preview are available. Corpus-wide semantic
+  search, reviewed narration, and a production renderer remain incomplete.
+  Current render paths may require external tools or services; an optional
+  external TTS preview sends its script text to that service.
+- Lesson review packages now include a draft-only, versioned source-page
+  evidence receipt. Attached sources resolve file identity and bounded page
+  text addresses; this adapter does not establish claim meaning, quote
+  accuracy, reuse rights, or human approval.
+
+Treat every generated video as a draft until the required evidence, calculation,
+artifact, rights, and human-review gates have passed. GitHub Actions is an
+optional build/check runner, not a persistent application backend or a
+publishing system.
+
+## Intended workflow
+
+```text
+local book or topic request
+          |
+          v
+ RTM: resolve and organize cited knowledge
+          |
+          v
+ FTM / MTM: retain evidence, provenance, and memory
+          |
+          v
+ PTM / Lisp: produce a reviewable lesson and scene plan
+          |
+          v
+ Fortran: calculate bounded numerical witnesses
+          |
+          v
+ VTM / WTM: validate artifacts and lay out presentation time
+          |
+          v
+ C17 QCS1 contract -> Rust scene renderer -> reviewable video package
+```
+
+This is the target architecture, not a claim that every engine handoff already
+exists. QCOS is intended to keep its source material local, make each
+transformation inspectable, and fail visibly when evidence or validation is
+missing. The quaternion, octonion, and complex-Hilbert examples in the
+unified-matrix artifact are illustrative mathematical channels, not a physical
+spacetime model.
+
+## Repository layout
+
+| Directory | Responsibility |
+|---|---|
+| [`core/`](core/) | C17 scene/IR contracts and the existing C++ core |
+| [`graphics/rust/`](graphics/rust/) | Rust scene and animation renderer |
+| [`numerics/fortran/`](numerics/fortran/) | Bounded numerical witnesses |
+| [`planner/lisp/`](planner/lisp/) | Deterministic symbolic lesson planner |
+| [`tools/`](tools/) | Current Python authoring, validation, build, and migration glue |
+| Root Python scripts and engine modules | Legacy entry points and modules retained until their import and CLI paths have migration tests |
+| [`tests/`](tests/) | Unit, contract, parity, and workflow tests |
+| [`book/`](book/) | Existing local book and curriculum material; preserved in place |
+| [`QCOS/third_party/`](QCOS/third_party/) | Imported reference source and its license notices |
+| [`docs/`](docs/) | Workflow, capability, status, and architecture documentation |
+
+This is a staged source migration: the Lisp, Fortran, and Rust engines have
+been moved into responsibility-based folders, while legacy root Python modules,
+entry points, and bundle snapshots remain at established paths until their
+clients are mapped and tested. Books, third-party trees, fixtures, and
+generated outputs are intentionally not relocated.
+
+## Try the current workflow
+
+Run the Python tests and the small native contract checks:
+
+```bash
+python3 -m unittest discover -s tests -p 'test_*.py'
+make -f Makefile.mk test-c17
+make -f Makefile.mk test-mir
+make -f Makefile.mk test-animation
+```
+
+Create a validated lesson review bundle from the authored example:
+
+```bash
+python3 tools/lesson_pipeline.py \
+  examples/lesson_requests/projectile-motion.json
+```
+
+Outputs are written under ignored `outputs/` directories. They are review
+materials, not a cited, narrated, approved, or publish-ready video. The
+multi-language preview can be attempted with:
+
+```bash
+make -f Makefile.mk projectile-preview
+```
+
+That preview requires the native tools documented in
+[`QCOS/README.md`](QCOS/README.md), including the Fortran, Lisp, Rust, and
+media toolchains. Missing tools must be reported; they are not silently
+substituted. For exact input formats, examples, limits, and current commands,
+see [`INPUT.md`](INPUT.md). For engine boundaries and the staged video workflow,
+see [`docs/VIDEO_WORKFLOW.md`](docs/VIDEO_WORKFLOW.md) and
+[`docs/STATUS.md`](docs/STATUS.md).
+
+## Design rules
+
+1. Keep the source book, page locator, claim, calculation, scene, and output
+   connected by explicit provenance.
+2. Verify numerical results independently before rendering them.
+3. Keep the shared scene contract versioned; do not grow divergent renderers
+   inside the planner or numerical engines.
+4. Preserve an explicit unreviewed-preview boundary. No automatic publishing.
+5. Keep optional network services and cloud execution outside the offline
+   knowledge and verification boundary.
+6. Move project-owned code only after path, build, and test dependencies are
+   mapped. Preserve attribution and licenses for imported material.

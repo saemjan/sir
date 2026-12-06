@@ -1,0 +1,110 @@
+{
+  "version": 2,
+  "cli": "saem_cli",
+  "core_source_id": "7fcb1d375c0d17eda31aaa7f554375045da294c74c48057988ac855949e9cdde",
+  "recorded_iso": "2026-11-02T18:07:23Z",
+  "sequence": [
+    {
+      "method": "qcos.boot",
+      "args": {},
+      "expect": "{\"id\":1,\"ok\":true,\"result\":{\"articles\":{\"A0\":\"computed, never guessed\",\"A3\":\"measurement and overwrite are the only irreversible acts; they are priced\",\"A5\":\"the ledger is append-only; unwitnessed rules are hypotheses\",\"A7\":\"no execution without constitutional admission\",\"A8\":\"memory is static and bounded; exhaustion is refusal, never growth\",\"A9\":\"every transition records provenance; the ledger is the core's conscience\"},\"hash\":\"fd076579aabdddbf12b14e044d2be295d058758e84e5f554914c3de98bfd2eec\",\"status\":\"OK\"}}"
+    },
+    {
+      "method": "qcos.gate",
+      "args": {
+        "op": "latch",
+        "args": {
+          "x": Infinity
+        }
+      },
+      "expect": "{\"id\":2,\"ok\":true,\"result\":{\"pass\":false,\"code\":400,\"error\":\"gate: non-finite number in args\"}}"
+    },
+    {
+      "method": "qcos.lower",
+      "args": {
+        "want": "store",
+        "key": "m",
+        "value": 5
+      },
+      "expect": "{\"id\":3,\"ok\":true,\"result\":{\"type\":\"CIR\",\"steps\":[{\"op\":\"set\",\"key\":\"m\",\"value\":5}]}}"
+    },
+    {
+      "method": "qcos.exec",
+      "args": {
+        "cir": {
+          "shape": "LINE",
+          "steps": [
+            {
+              "step": 0,
+              "op": "latch",
+              "key": "a",
+              "value": 2,
+              "sync": "barrier"
+            },
+            {
+              "step": 1,
+              "op": "latch",
+              "key": "b",
+              "value": 3,
+              "sync": "barrier"
+            },
+            {
+              "step": 2,
+              "op": "add",
+              "a": "a",
+              "b": "b",
+              "dst": "c",
+              "sync": "barrier"
+            }
+          ]
+        }
+      },
+      "expect": "{\"id\":4,\"ok\":true,\"result\":{\"ok\":true,\"steps\":[{\"op\":\"latch\",\"key\":\"a\"},{\"op\":\"latch\",\"key\":\"b\"},{\"op\":\"add\",\"key\":\"c\",\"value\":5}],\"dst\":\"c\",\"value\":5}}"
+    },
+    {
+      "method": "qcos.read",
+      "args": {
+        "key": "c"
+      },
+      "expect": "{\"id\":5,\"ok\":true,\"result\":{\"found\":true,\"value\":5}}"
+    },
+    {
+      "method": "qcos.cost",
+      "args": {
+        "cir": {
+          "shape": "LINE",
+          "steps": [
+            {
+              "step": 0,
+              "op": "latch",
+              "key": "a",
+              "value": 2,
+              "sync": "barrier"
+            },
+            {
+              "step": 1,
+              "op": "latch",
+              "key": "b",
+              "value": 3,
+              "sync": "barrier"
+            },
+            {
+              "step": 2,
+              "op": "add",
+              "a": "a",
+              "b": "b",
+              "dst": "c",
+              "sync": "barrier"
+            }
+          ]
+        }
+      },
+      "expect": "{\"id\":6,\"ok\":true,\"result\":{\"work\":3,\"span\":3,\"steps\":3}}"
+    },
+    {
+      "method": "qcos.provenance",
+      "args": {},
+      "expect": "{\"id\":7,\"ok\":true,\"result\":{\"tick\":4,\"prev\":\"eabf92bfe24cc2f91c6c746d9df8f3029e0face1de164594a1467c6039b3f390\",\"verified\":true,\"log\":[{\"tick\":1,\"op\":\"lower\",\"key\":\"store\",\"method\":\"qcos.lower\",\"prev\":\"0000000000000000000000000000000000000000000000000000000000000000\"},{\"tick\":2,\"op\":\"latch\",\"key\":\"a\",\"method\":\"qcos.exec\",\"prev\":\"024213eea749d447fed5193bbe01b82cae8287ed6061b564321a077cee8b9d94\"},{\"tick\":3,\"op\":\"latch\",\"key\":\"b\",\"method\":\"qcos.exec\",\"prev\":\"06216e4621ce5a6e7cac646aab7246dcb5d2598b71bcedfdda9d28b93e2a3fed\"},{\"tick\":4,\"op\":\"add\",\"key\":\"c\",\"method\":\"qcos.exec\",\"prev\":\"bbdc97b22b9cbf10832fad0b3e64e3ae1e208e482f844db7857f2b5b32c63ff6\"}]}}"
+    }
+  ]
+}

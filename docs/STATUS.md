@@ -1,0 +1,117 @@
+# Latest QCOS video-workflow handoff — 2026-12-06
+
+- Added a draft-only `source_evidence.json` receipt to lesson review packages.
+  It records source identity, selected bounded pages, page text digests, and
+  explicit non-claims for claim meaning, quote verification, reuse rights,
+  and approval.
+- Lesson sources now accept an optional `page_selection` field. Attached
+  PDF/EPUB/TXT/Markdown sources are extracted through the existing bounded
+  source adapter; sources without attached files remain `locator_only`.
+- The work-time matrix now reports FTM as `integrated_draft_only` when the
+  evidence receipt is present. The QCOS VTM handoff validates record structure
+  and hashes segment/source links, but emits only `PENDING`; no stage makes a
+  factual or approval verdict. The standalone VTM verdict machine is not
+  invoked.
+- Review packages include `claim_verification.json`, with pending status and
+  unresolved page/claim mapping reasons visible in `review.html`.
+- Added `atsw_matrix.json`, a planning-only projection of validated workflow
+  stages, presentation intervals, scene coordinates, and the ordered lesson
+  path. Physical action/time, field volume, observer worldlines, and
+  conservation remain explicitly unmodeled. The review HTML links the artifact
+  and the pipeline receipt hashes it.
+- Added
+  [`SAEM_UNIFIED_BUNDLE_CAPABILITIES.md`](SAEM_UNIFIED_BUNDLE_CAPABILITIES.md),
+  an inventory of the intact 199-entry source snapshot, its current video
+  crosswalk, and the bundle-retirement gate. The snapshot remains in place.
+- Verified: four ATSW projection tests, eleven lesson-pipeline tests, and
+  Python compilation of the changed modules pass. No physical ATSW witness or
+  rendered video is claimed by this planning-only change.
+- Next: review the ATSW mathematical contract and develop independent,
+  exact witnesses before representing any physical quantity as verified.
+  Keep explicit claim-to-page mapping and its attestation pending until a
+  reviewed identity/signature contract exists.
+
+## Previous handoff — 2026-12-05
+
+- Added a planning-only `work_time_matrix.json` to lesson review packages.
+  One integer-millisecond allocator now supplies the CSV beat starts, estimated
+  captions, and timeline artifact; every interval is contiguous and the final
+  boundary equals the requested duration.
+- Added a dependency-free `unified_space_time_matrix.json` with scene,
+  presentation-time, and lesson-order axes; explicit engine-status lanes; and
+  illustrative quaternion, octonion, and complex Hilbert channels. It labels
+  physical time as unmodeled and imaginary time as symbolic, not a physical
+  trajectory or engine receipt.
+- The matrix records engine dependencies and explicitly marks FTM, VTM, MTM,
+  Lisp, and the authored-lesson C17 scene gate as `not_integrated`. RTM
+  exact-alias resolution is hashed into topic-route packages; direct requests
+  show `not_recorded`. PTM is currently `not_requested` because request schema
+  v1 has no program-trace input. Neither matrix is a claim verdict or approval
+  and draft rendering is unchanged.
+- Verified: 3 work-time-matrix, 6 unified-matrix, 7 lesson-request,
+  10 lesson-pipeline, and 4 topic-route tests pass; changed Python modules
+  compile. The render path reports missing Manim in this environment, so no
+  video was rendered.
+- The source bundle was not generated: `tools/pack.py` currently traverses
+  `book/` and `QCOS/third_party/`, so it would include local book/upstream
+  material despite its source-only description. Fix the bundle exclusions
+  before using it as a shareable project snapshot.
+- Historical next step: define the source-page/evidence adapter before wiring
+  any engine bundle into the lesson path. The Faraday page locator and rights
+  review remain open.
+
+# Saem Unified (sir): status and handoff
+
+Read this first, every session. It exists so no work burst re-orients from
+scratch: read this, run the resume commands, continue at the named step.
+Law lives in VISION.md / README.md / OS.md / qcos.cxn. **This file holds only
+volatile state** (step pointer, debts, next action) — by §14 it must never
+restate law; if it ever contradicts VISION.md, VISION.md wins and this file
+is amended with a §24 log entry.
+
+Last updated: 2026-10-28 (compass landed; step 3–4 code delivered; VISION.md v2.1 patched)
+Authoritative live state: `python3 tools/where.py` — it asks the doors and
+reads the ledger, so it cannot go stale the way this table can.
+
+## The ask (unchanged since 2026-10-01)
+See VISION.md §1: witnessed physics/maths teaching videos now (Phase 1),
+parallel ed-tech team next (Phase 2), QCOS on 4+1 RISC-V last (Phase 3).
+Immutable core in C/C++/C#; Python is orchestration edge only.
+
+## Architecture (decided, do not reopen)
+See VISION.md §3–§8 and OS.md §13–§14. One breath: reference/src/*.js are the
+rulers (SPEC, dev-only, never shipped) | core/src is a C17/C++17 one-door JSON
+core | saem/ is a stdlib-only Python edge | SaemQcos/ is the C# facade | all
+four tongues are emitted by tools/qcosc from qcos.cxn | determinism via seeded
+RNG, no clocks in core, -ffp-contract=off -fno-fast-math.
+
+## State snapshot (convenience only — where.py is authoritative)
+| Piece | Status |
+|---|---|
+| gen-3 upgrades: engines, gates, tools, bots, bridges, bench | DONE 2026-10-27 |
+| Constitution docs: README/VISION/OS + CONTEXT_ANCHOR merge | DONE 2026-10-27 |
+| §21 step 1 — canon artifacts | unwitnessed (user ran, exit lines pending) |
+| §21 step 2 — reference/src rulers | BLOCKED on input (needs gen.cpp + ef.hpp + cos.hpp) |
+| §21 steps 3–4 — corpus + hygiene | CODE DELIVERED 2026-10-28, pending commit |
+| §21 steps 5–27 | queued, in order |
+| Resume compass (where.py + STATUS.md) | LANDED 2026-10-28 |
+
+## Open debts (priced, expiring — never hidden)
+- parity_line exits 2 (rulers absent) → cured by step 2.
+- qcos.schema.json + generated bindings uncommitted → cured by step 1 commit.
+- 13 deferred methods expire 2026-12-31 → cure = cos.js constitution hash + papers scope doc.
+
+## Next action (2026-10-29)
+User: run `python3 tools/where.py` to confirm compass state; paste step 1's
+`[qcosc] in sync…` line + `exit=0` (or say "not run, do it now"); paste
+`core/src/gen.cpp`, `core/src/ef.hpp`, `core/src/cos.hpp` (or `ls reference/src`
+output if it exists locally).
+Assistant: witness step 1; deliver the four JS ruler files with --selftest;
+close step 2; update this file and the ledger.
+Phase G queued after step 14; COMPILER.md landed v1. 
+
+## Resume commands
+python3 tools/where.py
+python3 tools/where.py --diff
+python3 tools/ledger.py verify
+# then say "continue" and the next step's files land.

@@ -1,0 +1,93 @@
+{
+  "schema_version": 1,
+  "video_id": "qcos-projectile-motion-lesson",
+  "title": "Why a thrown object follows a curve",
+  "topic": "Projectile motion from independent horizontal and vertical motion",
+  "audience": "Learners who know velocity and acceleration",
+  "language": "en",
+  "orientation": "vertical",
+  "target_duration_sec": 150,
+  "review_status": "draft",
+  "style_profile": "qcos-intuition-v1",
+  "tagline": "An ideal model: constant gravity, no air resistance",
+  "question": "How can one object move forward and fall at the same time?",
+  "rights": {
+    "basis": "original_derivation",
+    "status": "review_pending"
+  },
+  "sources": [
+    {
+      "id": "ideal-projectile-model",
+      "kind": "original_derivation",
+      "title": "Ideal projectile model",
+      "locator": "Independent derivation from constant acceleration",
+      "rights_basis": "original_derivation",
+      "assumptions": [
+        "Gravity is uniform and points downward",
+        "Air resistance and changes in Earth's rotation are neglected",
+        "The object is treated as a point mass",
+        "The illustrated trajectory launches and lands at the same height"
+      ]
+    }
+  ],
+  "equations": [
+    "x(t) = v_0 cos(theta) t",
+    "y(t) = y_0 + v_0 sin(theta) t - g t^2 / 2",
+    "a_x = 0, a_y = -g"
+  ],
+  "visuals": [
+    {
+      "id": "trajectory",
+      "type": "projectile_motion",
+      "v0": 20,
+      "angle": 45,
+      "g": 9.81,
+      "pos": [0, -1, 0],
+      "role": "primary"
+    }
+  ],
+  "segments": [
+    {
+      "id": "hook",
+      "beat_type": "hook",
+      "focus": "trajectory",
+      "source_ids": ["ideal-projectile-model"],
+      "narration": "Watch a ball leave a hand. It moves forward, yet it also drops. The path is not a mystery force pulling it sideways. It is the combined result of two simpler motions happening at once. We will build that picture from a deliberately simple model."
+    },
+    {
+      "id": "split-motion",
+      "beat_type": "promise",
+      "focus": "trajectory",
+      "source_ids": ["ideal-projectile-model"],
+      "narration": "First, imagine removing the ground and the air. Gravity still acts downward, but there is no horizontal force in our model. Newton's second law therefore gives zero horizontal acceleration and a constant downward vertical acceleration. The key is to track each direction separately, then combine their positions."
+    },
+    {
+      "id": "horizontal-law",
+      "beat_type": "law",
+      "focus": "trajectory",
+      "source_ids": ["ideal-projectile-model"],
+      "narration": "Call the launch speed v zero and the launch angle theta. Its horizontal starting velocity is v zero times cosine theta. Since that velocity stays constant, horizontal distance x at time t is that component multiplied by t. In symbols, x of t equals v zero cosine theta times t."
+    },
+    {
+      "id": "vertical-law",
+      "beat_type": "experiment",
+      "focus": "trajectory",
+      "source_ids": ["ideal-projectile-model"],
+      "narration": "Vertically, the initial component is v zero sine theta. Gravity subtracts one half g t squared from the position, so y of t equals the starting height plus that initial component times t minus one half g t squared. One coordinate grows linearly; the other bends quadratically."
+    },
+    {
+      "id": "curve",
+      "beat_type": "midpoint",
+      "focus": "trajectory",
+      "source_ids": ["ideal-projectile-model"],
+      "narration": "Now eliminate time. The horizontal equation says t equals x divided by v zero cosine theta. Put that into the vertical equation. The result contains a term proportional to x and a term proportional to x squared. That quadratic dependence is why the ideal path is a parabola. No sideways acceleration was needed."
+    },
+    {
+      "id": "limits",
+      "beat_type": "punchline",
+      "focus": "trajectory",
+      "source_ids": ["ideal-projectile-model"],
+      "narration": "Try changing the launch angle or speed and the curve changes, while the two-coordinate rule remains. Real air can slow the object, and gravity is not perfectly uniform over every possible flight, so this is a model rather than a universal exact picture. The takeaway is powerful: add simple motions, and a curved path can emerge."
+    }
+  ]
+}

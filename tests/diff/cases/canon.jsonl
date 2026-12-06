@@ -1,0 +1,41 @@
+{"name": "gen.make happy path", "method": "gen.make", "args": {"id": "k", "seed": 1}}
+{"name": "gen.make missing-id must fail closed on BOTH sides", "method": "gen.make", "error": true, "args": {"seed": 1}}
+{"name": "gen.questionWith happy path", "method": "gen.questionWith", "args": {"id": "k", "seed": 1, "params": {}}}
+{"name": "gen.questionWith missing-id must fail closed on BOTH sides", "method": "gen.questionWith", "error": true, "args": {"seed": 1, "params": {}}}
+{"name": "gen.solve happy path", "method": "gen.solve", "args": {"id": "k", "params": {}}}
+{"name": "gen.solve missing-id must fail closed on BOTH sides", "method": "gen.solve", "error": true, "args": {"params": {}}}
+{"name": "gen.format happy path", "method": "gen.format", "args": {"x": 1}}
+{"name": "gen.format missing-x must fail closed on BOTH sides", "method": "gen.format", "error": true, "args": {}}
+{"name": "qcos.latch happy path", "method": "qcos.latch", "args": {"key": "k", "value": {}}}
+{"name": "qcos.latch missing-key must fail closed on BOTH sides", "method": "qcos.latch", "error": true, "args": {"value": {}}}
+{"name": "qcos.exec happy path", "method": "qcos.exec", "args": {"cir": {}}}
+{"name": "qcos.exec missing-cir must fail closed on BOTH sides", "method": "qcos.exec", "error": true, "args": {}}
+{"name": "qcos.gate happy path", "method": "qcos.gate", "args": {"op": "k", "args": {}}}
+{"name": "qcos.gate missing-op must fail closed on BOTH sides", "method": "qcos.gate", "error": true, "args": {"args": {}}}
+{"name": "qcos.zone0 happy path", "method": "qcos.zone0", "args": {"intent": {}}}
+{"name": "qcos.zone0 missing-intent must fail closed on BOTH sides", "method": "qcos.zone0", "error": true, "args": {}}
+{"name": "qcos.boot happy path", "method": "qcos.boot", "args": {}}
+{"name": "qcos.read happy path", "method": "qcos.read", "args": {"key": "k"}}
+{"name": "qcos.read missing-key must fail closed on BOTH sides", "method": "qcos.read", "error": true, "args": {}}
+{"name": "qcos.snapshot happy path", "method": "qcos.snapshot", "args": {}}
+{"name": "qcos.provenance happy path", "method": "qcos.provenance", "args": {}}
+{"name": "qcos.caps happy path", "method": "qcos.caps", "args": {}}
+{"name": "qcos.claim happy path", "method": "qcos.claim", "args": {"id": 1}}
+{"name": "qcos.claim missing-id must fail closed on BOTH sides", "method": "qcos.claim", "error": true, "args": {}}
+{"name": "qcos.complete happy path", "method": "qcos.complete", "args": {"id": 1, "status": 1}}
+{"name": "qcos.complete missing-id must fail closed on BOTH sides", "method": "qcos.complete", "error": true, "args": {"status": 1}}
+{"name": "qcos.lower happy path", "method": "qcos.lower", "args": {"want": "k", "key": "", "value": {}, "target": "cpp"}}
+{"name": "qcos.lower missing-want must fail closed on BOTH sides", "method": "qcos.lower", "error": true, "args": {"key": "", "value": {}, "target": "cpp"}}
+{"name": "qcos.cost happy path", "method": "qcos.cost", "args": {"cir": {}}}
+{"name": "qcos.cost missing-cir must fail closed on BOTH sides", "method": "qcos.cost", "error": true, "args": {}}
+{"name": "qcos.shape happy path", "method": "qcos.shape", "args": {"topo": "k", "n": 1}}
+{"name": "qcos.shape missing-topo must fail closed on BOTH sides", "method": "qcos.shape", "error": true, "args": {"n": 1}}
+{"name": "core.methods happy path", "method": "core.methods", "args": {}}
+{"name": "gen.topics happy path", "method": "gen.topics", "args": {}}
+{"name": "gen.templates happy path", "method": "gen.templates", "args": {}}
+{"name": "gen.demoBank happy path", "method": "gen.demoBank", "args": {"seed": 11, "y0": 0, "y1": 0}}
+{"name": "gen.vectors happy path", "method": "gen.vectors", "args": {}}
+{"name": "gen.hash32 happy path", "method": "gen.hash32", "args": {"s": "k"}}
+{"name": "gen.hash32 missing-s must fail closed on BOTH sides", "method": "gen.hash32", "error": true, "args": {}}
+{"name": "gen.makeBatch happy path", "method": "gen.makeBatch", "args": {"items": {}}}
+{"name": "gen.makeBatch missing-items must fail closed on BOTH sides", "method": "gen.makeBatch", "error": true, "args": {}}

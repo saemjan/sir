@@ -1,0 +1,147 @@
+{
+  "schema_version": 1,
+  "video_id": "feynman-faraday-induction",
+  "title": "How a changing magnetic field creates an electric field",
+  "topic": "Faraday's law of induction, explained through changing magnetic flux",
+  "audience": "Learners familiar with vectors and basic derivatives",
+  "language": "en",
+  "orientation": "vertical",
+  "target_duration_sec": 180,
+  "review_status": "draft",
+  "style_profile": "qcos-intuition-v1",
+  "tagline": "An original field-based explanation; no textbook text or figures reproduced",
+  "question": "Can a magnetic field create a circulating electric field without a battery?",
+  "rights": {
+    "basis": "original_derivation",
+    "status": "review_pending"
+  },
+  "sources": [
+    {
+      "id": "feynman-induction-reference",
+      "kind": "book",
+      "title": "The Feynman Lectures on Physics, Volume II",
+      "locator": "Chapter 17, The Laws of Induction; confirm the page against the edition used for review",
+      "rights_basis": "reference_only",
+      "assumptions": [
+        "Bibliographic topic reference only; this lesson contains original narration and no reproduced figures.",
+        "The editor must verify the edition-specific page and applicable source rights before approval."
+      ]
+    },
+    {
+      "id": "faraday-law-derivation",
+      "kind": "original_derivation",
+      "title": "Integral and differential forms of Faraday's law",
+      "locator": "Original derivation: induced circulation follows the negative time rate of magnetic flux",
+      "rights_basis": "original_derivation",
+      "assumptions": [
+        "Use a fixed oriented loop and surface for the introductory derivation.",
+        "The visual case uses magnetic field out of the screen and increasing in time.",
+        "The minus sign follows the chosen loop and surface orientation and expresses Lenz's law."
+      ]
+    }
+  ],
+  "equations": [
+    "\\oint_C \\mathbf{E} \\cdot d\\mathbf{l} = -\\frac{d\\Phi_B}{dt}",
+    "\\nabla \\times \\mathbf{E} = -\\frac{\\partial \\mathbf{B}}{\\partial t}"
+  ],
+  "visuals": [
+    {
+      "id": "induction-question",
+      "type": "faraday_induction",
+      "phase": "setup",
+      "center": [0, -0.35, 0],
+      "loop_radius": 1.65,
+      "exclusive_group": "induction",
+      "role": "primary"
+    },
+    {
+      "id": "flux",
+      "type": "faraday_induction",
+      "phase": "flux",
+      "center": [0, -0.35, 0],
+      "loop_radius": 1.65,
+      "exclusive_group": "induction",
+      "role": "primary"
+    },
+    {
+      "id": "law",
+      "type": "faraday_induction",
+      "phase": "law",
+      "center": [0, -0.35, 0],
+      "loop_radius": 1.65,
+      "exclusive_group": "induction",
+      "role": "primary"
+    },
+    {
+      "id": "direction",
+      "type": "faraday_induction",
+      "phase": "direction",
+      "center": [0, -0.35, 0],
+      "loop_radius": 1.65,
+      "exclusive_group": "induction",
+      "role": "primary"
+    },
+    {
+      "id": "local-view",
+      "type": "faraday_induction",
+      "phase": "local",
+      "center": [0, -0.35, 0],
+      "loop_radius": 1.65,
+      "exclusive_group": "induction",
+      "role": "primary"
+    },
+    {
+      "id": "takeaway",
+      "type": "faraday_induction",
+      "phase": "takeaway",
+      "center": [0, -0.35, 0],
+      "loop_radius": 1.65,
+      "exclusive_group": "induction",
+      "role": "primary"
+    }
+  ],
+  "segments": [
+    {
+      "id": "question",
+      "beat_type": "hook",
+      "focus": "induction-question",
+      "source_ids": ["feynman-induction-reference", "faraday-law-derivation"],
+      "narration": "A magnet moves toward a loop of wire. A meter responds, even though no battery is connected. What pushes charge around the loop? The useful answer is not that magnetism reaches out and shoves each charge along the wire. Instead, a changing magnetic field is connected to a circulating electric field. We can make that connection precise by tracking magnetic flux."
+    },
+    {
+      "id": "flux",
+      "beat_type": "promise",
+      "focus": "flux",
+      "source_ids": ["feynman-induction-reference", "faraday-law-derivation"],
+      "narration": "Flux measures how much magnetic field passes through a chosen surface, with orientation included. Imagine a flat loop and count the field crossing its interior. A stronger field can increase the flux; rotating the loop can change it too. The change matters, not simply the presence of a magnetic field. Keep the loop fixed for now, so the example isolates a changing field."
+    },
+    {
+      "id": "law",
+      "beat_type": "law",
+      "focus": "law",
+      "source_ids": ["feynman-induction-reference", "faraday-law-derivation"],
+      "narration": "Faraday's law says the electric field's circulation around the loop equals the negative rate of change of magnetic flux through it. The left side adds the electric field along each tiny step around a closed path. The right side measures how quickly the flux changes. Faster change means a larger induced voltage. If the flux is steady, this contribution to the loop's voltage is zero."
+    },
+    {
+      "id": "direction",
+      "beat_type": "experiment",
+      "focus": "direction",
+      "source_ids": ["feynman-induction-reference", "faraday-law-derivation"],
+      "narration": "Why the minus sign? Reverse the chosen direction around the loop, and the surface orientation reverses with it. With that convention fixed, the sign says the induced effect opposes the change in flux that produced it. This is Lenz's law. It is not a claim that nature blocks every change; it tells us the direction of the induced response and keeps energy accounting consistent."
+    },
+    {
+      "id": "local-view",
+      "beat_type": "midpoint",
+      "focus": "local-view",
+      "source_ids": ["feynman-induction-reference", "faraday-law-derivation"],
+      "narration": "There is also a local version. At each point, the curl of the electric field equals the negative time rate of change of the magnetic field. Curl describes a tendency to circulate around a point. So a time-varying magnetic field is linked to a non-conservative electric field: moving a test charge around a closed path can produce a nonzero total work. No wire is required for the field relationship itself."
+    },
+    {
+      "id": "takeaway",
+      "beat_type": "quiz",
+      "focus": "takeaway",
+      "source_ids": ["feynman-induction-reference", "faraday-law-derivation"],
+      "narration": "Here is the compact picture: changing magnetic flux goes with circulating electric field. A coil makes that effect easier to measure, but it does not create the underlying law. The measured response depends on the rate of change and on the chosen orientation. Ask what surface and loop you are using, then follow the sign convention carefully. That simple bookkeeping links fields, circuits, and electromagnetic waves."
+    }
+  ]
+}
