@@ -174,7 +174,7 @@ def run_topic(topic: str, *, output_dir: Path | None = None,
 
     destination = (output_dir or
                    ROOT / "outputs" / "lessons" / entry.video_id).resolve()
-    return run_pipeline(
+    result = run_pipeline(
         entry.request_path,
         destination,
         render=render,
@@ -182,6 +182,33 @@ def run_topic(topic: str, *, output_dir: Path | None = None,
         rights_confirmed=False,
         rtm_resolution=resolution,
     )
+    if result != 0:
+        return result
+
+    review_path = destination / "review.html"
+    if not review_path.is_file():
+        raise RuntimeError("topic workflow completed without review.html")
+    print(f"[topic-to-video] review: {review_path}")
+    if render:
+        pipeline_path = destination / "pipeline.json"
+        record = json.loads(pipeline_path.read_text(encoding="utf-8"))
+        if not isinstance(record, dict):
+            raise RuntimeError("topic pipeline receipt must be an object")
+        artifacts = record.get("artifacts")
+        video_artifact = (
+            artifacts.get("video") if isinstance(artifacts, dict) else None
+        )
+        if record.get("state") != "review-ready" or not isinstance(
+                video_artifact, dict
+        ) or not isinstance(video_artifact.get("path"), str):
+            raise RuntimeError(
+                "topic render completed without a review-ready video receipt")
+        video_path = (destination / video_artifact["path"]).resolve()
+        if destination not in video_path.parents or not video_path.is_file():
+            raise RuntimeError(
+                "topic video receipt does not point to a packaged video")
+        print(f"[topic-to-video] video: {video_path}")
+    return 0
 
 
 def main(argv: list[str] | None = None) -> int:
@@ -189,7 +216,7 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("topic", nargs="?")
     parser.add_argument("--list-topics", action="store_true")
     parser.add_argument("--render", action="store_true",
-                        help="render the draft with the local Manim/XTTS path")
+                        help="render a local Manim/XTTS draft MP4 and run QA")
     parser.add_argument("--output-dir", type=Path,
                         help="review bundle directory inside the repository")
     args = parser.parse_args(argv)

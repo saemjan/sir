@@ -4,6 +4,27 @@
   It records source identity, selected bounded pages, page text digests, and
   explicit non-claims for claim meaning, quote verification, reuse rights,
   and approval.
+- Added `lesson_scene_handoff.json` schema v1 to lesson review packages. It
+  binds WTM presentation intervals to authored beat IDs, visual definitions,
+  source IDs, and narration digests without duplicating narration text.
+  Pipeline receipt and review HTML link/hash the handoff.
+- Added an opt-in consumer, `tools/projectile_video.py --lesson-handoff`.
+  It validates the handoff and maps presentation durations into 16
+  phase slots (at least one per beat, largest-remainder weighting for the
+  remainder) for the existing fixed 10-second Rust preview. C17/QCS1 geometry
+  remains physics-generated; narration and captions are not consumed, and
+  physical model time stays separate.
+- Verified: 5 preview-adapter, 3 handoff, 11 lesson-pipeline, 4 WTM, 7
+  curated-topic, and 15 preview tests pass (3 skipped because gfortran is
+  unavailable); Python compilation and `git diff --check` pass. No Rust
+  renderer code changed. End-to-end preview rendering remains unverified
+  because SBCL, gfortran, Cargo, FFmpeg, and FFprobe are unavailable.
+- Prepared the simple one-topic render path: `setup-video` now installs into
+  the configured `VIDEO_ENV`, and `topic-video-render` uses that same
+  environment, rejects a missing topic, and prints the packaged MP4/review
+  paths after success. The root README documents review-only and rendered
+  routes. The local Manim/XTTS environment is not installed here, so no
+  narrated video has been generated.
 - Lesson sources now accept an optional `page_selection` field. Attached
   PDF/EPUB/TXT/Markdown sources are extracted through the existing bounded
   source adapter; sources without attached files remain `locator_only`.
@@ -46,11 +67,11 @@
   [`SAEM_UNIFIED_BUNDLE_CAPABILITIES.md`](SAEM_UNIFIED_BUNDLE_CAPABILITIES.md),
   an inventory of the intact 199-entry source snapshot, its current video
   crosswalk, and the bundle-retirement gate. The snapshot remains in place.
-- Next: integrate the authored projectile lesson's narration/timeline with the
-  multi-language preview through versioned engine adapters and the shared
-  scene contract. Keep the C17 kernel as validator/journal boundary—not a
-  media renderer—and keep claim-to-page attestations pending until their
-  contract is explicit.
+- Next: provision the documented local render environment on a capable host,
+  render a curated topic, and review the MP4, QA receipt, evidence, and
+  pending claims together. Keep the C17 kernel as validator/journal boundary—
+  not a media renderer—and keep claim-to-page attestations pending until
+  their contract is explicit.
 
 ## Previous handoff — 2026-12-05
 

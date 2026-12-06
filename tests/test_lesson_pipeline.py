@@ -34,7 +34,8 @@ class LessonPipelineTests(unittest.TestCase):
                          "work_time_matrix.json",
                          "unified_space_time_matrix.json",
                          "source_evidence.json", "claim_verification.json",
-                         "atsw_matrix.json", "projectile_witness.json",
+                         "atsw_matrix.json", "lesson_scene_handoff.json",
+                         "projectile_witness.json",
                          "pipeline.json"):
                 self.assertTrue((output / name).is_file(), name)
             record = json.loads((output / "pipeline.json").read_text(
@@ -52,11 +53,36 @@ class LessonPipelineTests(unittest.TestCase):
             self.assertIn("source_evidence", record["artifacts"])
             self.assertIn("claim_verification", record["artifacts"])
             self.assertIn("atsw_matrix", record["artifacts"])
-            self.assertEqual(record["artifacts"]["captions"]["timing"],
-                             "segment-level estimate; scaled to measured audio when rendered")
             matrix = json.loads((output / "work_time_matrix.json").read_text(
                 encoding="utf-8"))
+            self.assertIn("lesson_scene_handoff", record["artifacts"])
+            handoff = json.loads(
+                (output / "lesson_scene_handoff.json").read_text(
+                    encoding="utf-8"))
+            self.assertEqual(handoff["kind"], "qcos-lesson-scene-handoff")
+            self.assertEqual(handoff["authority"], "planning_only")
+            self.assertEqual(handoff["request_sha256"],
+                             record["request_sha256"])
+            self.assertEqual(len(handoff["beats"]), len(matrix["timeline"]))
+            self.assertEqual(
+                handoff["beats"][0]["presentation_start_ms"], 0)
+            self.assertEqual(
+                handoff["beats"][-1]["presentation_end_ms"],
+                handoff["duration_ms"])
+            self.assertNotIn("narration", handoff["beats"][0])
+            self.assertEqual(
+                handoff["adapters"]["optional_projectile_preview"],
+                "phase_labels_only")
+            self.assertEqual(
+                record["artifacts"]["lesson_scene_handoff"]["sha256"],
+                hashlib.sha256(
+                    (output / "lesson_scene_handoff.json").read_bytes()
+                ).hexdigest(),
+            )
+            self.assertEqual(record["artifacts"]["captions"]["timing"],
+                             "segment-level estimate; scaled to measured audio when rendered")
             review_html = (output / "review.html").read_text(encoding="utf-8")
+            self.assertIn("lesson_scene_handoff.json", review_html)
             self.assertIn("unified_space_time_matrix.json", review_html)
             self.assertIn("not a physical worldline", review_html)
             self.assertIn("claim_verification.json", review_html)

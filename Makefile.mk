@@ -7,7 +7,7 @@ VIDEO_TOPIC ?=
 VIDEO_RENDER ?=
 VIDEO_RIGHTS_CONFIRMED ?=
 
-.PHONY: all cli lib id verify clean test test-c17 test-mir test-media test-animation demo-video projectile-preview setup-video video topic-video
+.PHONY: all cli lib id verify clean test test-c17 test-mir test-media test-animation demo-video projectile-preview setup-video video topic-video topic-video-render
 
 all: ; $(PYTHON) tools/build.py all
 cli: ; $(PYTHON) tools/build.py cli
@@ -61,10 +61,16 @@ projectile-preview:
 		$(if $(ANIMATION_OUTPUT),--output "$(ANIMATION_OUTPUT)",)
 
 setup-video:
-	bash tools/setup_video_env.sh
+	QCOS_VIDEO_ENV="$(VIDEO_ENV)" bash tools/setup_video_env.sh
 
 video:
 	conda run --prefix "$(VIDEO_ENV)" python tools/lesson_pipeline.py "$(VIDEO_REQUEST)" --render $(if $(VIDEO_RIGHTS_CONFIRMED),--rights-confirmed,)
 
 topic-video:
+	@test -n "$(VIDEO_TOPIC)" || { echo "Set VIDEO_TOPIC to a curated topic." >&2; exit 2; }
 	$(PYTHON) tools/topic_to_video.py "$(VIDEO_TOPIC)" $(if $(filter 1 true,$(VIDEO_RENDER)),--render,)
+
+topic-video-render:
+	@test -n "$(VIDEO_TOPIC)" || { echo "Set VIDEO_TOPIC to a curated topic." >&2; exit 2; }
+	conda run --prefix "$(VIDEO_ENV)" python tools/topic_to_video.py \
+		"$(VIDEO_TOPIC)" --render

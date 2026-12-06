@@ -34,6 +34,7 @@ from tools.source_evidence import build_source_evidence
 from tools.claim_verification import build_claim_verification
 from tools.atsw_matrix import build_atsw_matrix
 from tools.projectile_witness import build_projectile_witness
+from tools.lesson_scene_handoff import build_lesson_scene_handoff
 
 
 def _sha256(path: Path) -> str:
@@ -73,7 +74,8 @@ def write_review_html(manifest: dict, path: Path,
                       source_evidence: dict | None = None,
                       claim_verification: dict | None = None,
                       atsw_matrix: dict | None = None,
-                      projectile_witness: dict | None = None) -> None:
+                      projectile_witness: dict | None = None,
+                      scene_handoff: dict | None = None) -> None:
     source_by_id = {source["id"]: source for source in manifest["sources"]}
     parts = [
         "<!doctype html><html lang=\""
@@ -202,6 +204,15 @@ def write_review_html(manifest: dict, path: Path,
             "approval remain unverified. "
             "<a href=\"projectile_witness.json\">Open exact witness</a></p>"
         )
+    if scene_handoff is not None:
+        parts.append(
+            "<h2>Versioned lesson-to-scene handoff (planning only)</h2>"
+            "<p>This binds authored beat timing and visual definitions. The "
+            "optional native preview adapter consumes beat labels only; "
+            "QCS1 scene geometry remains physics-generated, and narration "
+            "audio is not consumed. "
+            "<a href=\"lesson_scene_handoff.json\">Open handoff</a></p>"
+        )
     parts.append("<h2>Narration and evidence map</h2>")
     for index, segment in enumerate(manifest["segments"], start=1):
         cited = [source_by_id[source_id]["title"]
@@ -290,6 +301,7 @@ def register_review_artifacts(record: dict, output_dir: Path,
                               source_evidence_path: Path,
                               claim_verification_path: Path,
                               atsw_matrix_path: Path,
+                              scene_handoff_path: Path,
                               projectile_witness_path: Path | None = None) -> None:
     record["artifacts"].update({
         "csv": {"path": csv_path.name, "sha256": _sha256(csv_path)},
@@ -320,6 +332,10 @@ def register_review_artifacts(record: dict, output_dir: Path,
         "atsw_matrix": {
             "path": atsw_matrix_path.name,
             "sha256": _sha256(atsw_matrix_path),
+        },
+        "lesson_scene_handoff": {
+            "path": scene_handoff_path.name,
+            "sha256": _sha256(scene_handoff_path),
         },
         "captions": {
             "path": "captions.srt",
@@ -424,6 +440,13 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
         + "\n",
         encoding="utf-8",
     )
+    scene_handoff = build_lesson_scene_handoff(manifest, work_time_matrix)
+    scene_handoff_path = output_dir / "lesson_scene_handoff.json"
+    scene_handoff_path.write_text(
+        json.dumps(scene_handoff, ensure_ascii=False, indent=2, allow_nan=False)
+        + "\n",
+        encoding="utf-8",
+    )
     projectile_witness_path = None
     if projectile_witness is not None:
         projectile_witness_path = output_dir / "projectile_witness.json"
@@ -446,7 +469,7 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
     write_review_html(
         manifest, output_dir / "review.html", work_time_matrix, unified_matrix,
         source_evidence, claim_verification, atsw_matrix,
-        projectile_witness)
+        projectile_witness, scene_handoff)
     memory_path = output_dir / "lesson_memory.json"
     write_lesson_memory(manifest, memory_path)
     write_captions(manifest, output_dir / "captions.srt",
@@ -469,7 +492,7 @@ def run_pipeline(request_path: Path, output_dir: Path, *, render: bool,
     register_review_artifacts(
         record, output_dir, csv_path, manifest_path, memory_path,
         work_time_matrix_path, unified_matrix_path, source_evidence_path,
-        claim_verification_path, atsw_matrix_path,
+        claim_verification_path, atsw_matrix_path, scene_handoff_path,
         projectile_witness_path)
     if topic_resolution_path is not None:
         record["artifacts"]["topic_resolution"] = {

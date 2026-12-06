@@ -90,8 +90,20 @@ python3 tools/topic_to_video.py --list-topics
 
 By default this runs the existing schema, citation, physics-oracle, and route
 gates and writes a review bundle. Add `--render` to render through the local
-Manim/XTTS path. The equivalent Make target accepts `VIDEO_TOPIC` and optional
-`VIDEO_RENDER=1`. The dedicated
+Manim/XTTS path and run video QA. For a one-time environment setup followed by
+one-topic rendering, run:
+
+```bash
+make -f Makefile.mk setup-video
+make -f Makefile.mk topic-video-render VIDEO_TOPIC="projectile motion"
+```
+
+`topic-video-render` uses the same isolated `VIDEO_ENV` as setup and prints
+the packaged MP4 and review-page paths after a successful render. The local
+XTTS inference does not send narration to a hosted TTS service, though package
+installation and first-use model weights may require network access. The
+`topic-video` Make target accepts `VIDEO_TOPIC` and optional `VIDEO_RENDER=1`
+for review-only or render-enabled runs. The dedicated
 [`qcos-topic-video.yml`](../.github/workflows/qcos-topic-video.yml) manual
 workflow accepts only the topic text and uploads the draft review package; it
 does not publish the video or claim rights approval. Topic resolution is exact
@@ -148,6 +160,20 @@ presentation path to W. It does not model physical action, a field volume,
 physical time, observer worldlines, null geometry, or conservation; declared
 equations are not evaluated. See the [bundle capability inventory](SAEM_UNIFIED_BUNDLE_CAPABILITIES.md)
 for the source snapshot crosswalk and migration boundaries.
+
+The lesson package also emits `lesson_scene_handoff.json`, schema v1. This
+adapter binds each WTM interval to its authored beat, referenced visual
+definition, source IDs, and a digest of its narration without copying the
+narration into the handoff. Its timebase is lesson presentation milliseconds;
+physical model time is separate. The opt-in `tools/projectile_video.py
+--lesson-handoff` adapter consumes this contract for a bounded visual-only
+preview: it maps lesson intervals into 16 phase-label slots across the fixed
+10-second animation. The Rust renderer displays those labels;
+C17/QCS1 trajectory geometry continues to come from Fortran physics samples.
+Narration text/audio and captions are not consumed by this adapter, and the
+preview is not a narrated lesson or approval receipt. Every beat receives at
+least one slot; remaining slots use largest-remainder duration weighting. See
+the [README usage example](../README.md#try-the-current-workflow).
 
 At present, `content_batch.csv` has six short rows. A new 150-second,
 independently written projectile-motion example is available as a **draft**

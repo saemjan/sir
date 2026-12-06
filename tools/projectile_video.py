@@ -24,6 +24,9 @@ if __package__:
         ANIMATION_DURATION_MS, ANIMATION_FPS, ANIMATION_FRAME_COUNT,
         PHYSICS_SAMPLE_COUNT, animation_frame_for_sample,
     )
+    from tools.lesson_preview_adapter import (
+        adapt_lesson_scene_handoff, load_lesson_scene_handoff,
+    )
 else:
     import math_sidecar
     import preview_audio
@@ -31,6 +34,9 @@ else:
     from projectile_contract import (
         ANIMATION_DURATION_MS, ANIMATION_FPS, ANIMATION_FRAME_COUNT,
         PHYSICS_SAMPLE_COUNT, animation_frame_for_sample,
+    )
+    from lesson_preview_adapter import (
+        adapt_lesson_scene_handoff, load_lesson_scene_handoff,
     )
 
 ROOT = Path(__file__).resolve().parents[1]
@@ -255,6 +261,12 @@ def _phase_labels(beats: list[str]) -> str:
     return "|".join(labels)
 
 
+def _preview_phase_labels(plan: dict, lesson_preview: dict | None) -> str:
+    if lesson_preview is not None:
+        return "|".join(lesson_preview["phase_labels"])
+    return _phase_labels(plan["beats"])
+
+
 def _compile_scene_validator(cc: str, output: Path) -> None:
     _checked([
         cc, "-std=c17", "-Wall", "-Wextra", "-Werror", "-fPIC", "-shared",
@@ -407,7 +419,24 @@ def _probe_video(ffprobe: str, video: Path) -> dict:
 def create_preview(output: Path, speed: float = 20.0, angle: float = 45.0,
                    gravity: float = 9.81,
                    title: str | None = None, model: str = "projectile",
-                   amplitude: float = 1.0, frequency_hz: float = 0.5) -> dict:
+                   amplitude: float = 1.0, frequency_hz: float = 0.5,
+                   lesson_handoff: dict | None = None) -> dict:
+    lesson_preview = (
+        adapt_lesson_scene_handoff(lesson_handoff)
+        if lesson_handoff is not None else None
+    )
+    if lesson_preview is not None:
+        if model != "projectile":
+            raise PipelineError(
+                "lesson scene handoff preview supports projectile motion only"
+            )
+        expected = lesson_preview["physics"]
+        if (speed != expected["speed_m_s"]
+                or angle != expected["angle_degrees"]
+                or gravity != expected["gravity_m_s2"]):
+            raise PipelineError(
+                "projectile parameters must match the lesson scene handoff"
+            )
     if model == "projectile":
         if (not all(math.isfinite(value) for value in (speed, angle, gravity)) or
                 not 0 < speed <= 1000 or not 0 < angle < 90 or
@@ -541,7 +570,7 @@ def create_preview(output: Path, speed: float = 20.0, angle: float = 45.0,
             str(RUST_MANIFEST),
         ])
         raw_path = temp_dir / "frames.rgb"
-        labels = _phase_labels(plan["beats"])
+        labels = _preview_phase_labels(plan, lesson_preview)
         _checked([
             str(RUST_BINARY), "--raw", str(scene_path), str(raw_path), title,
             equation, labels,
@@ -611,6 +640,11 @@ def create_preview(output: Path, speed: float = 20.0, angle: float = 45.0,
             "python_orchestration": hashlib.sha256(
                 Path(__file__).read_bytes(),
             ).hexdigest(),
+            "lesson_preview_adapter": hashlib.sha256(
+                Path(
+                    __file__).with_name("lesson_preview_adapter.py"
+                ).read_bytes(),
+            ).hexdigest(),
         },
         "scene": {
             "width": WIDTH,
@@ -622,6 +656,7 @@ def create_preview(output: Path, speed: float = 20.0, angle: float = 45.0,
             "qcs1_sha256": hashlib.sha256(scene_wire).hexdigest(),
         },
         "physics": physics,
+        "lesson_scene_adapter": lesson_preview,
         "language_gates": {
             "cpp_core": boot["status"],
             "csharp_facade": "verified",
@@ -631,6 +666,10 @@ def create_preview(output: Path, speed: float = 20.0, angle: float = 45.0,
             "rust_animation_library": "verified by exact raw-frame byte count",
             "procedural_audio": "original seeded pad and sound cues generated",
             "python_orchestration": "completed",
+            "lesson_scene_handoff_adapter": (
+                "bounded visual timing only"
+                if lesson_preview is not None else "not_requested"
+            ),
         },
         "lesson_plan": plan,
     }
@@ -653,6 +692,10 @@ def main(argv: list[str] | None = None) -> int:
         help="small JSON animation input (fields depend on the selected model)",
     )
     parser.add_argument(
+        "--lesson-handoff", type=Path,
+        help="optional lesson_scene_handoff.json for duration-weighted beat labels",
+    )
+    parser.add_argument(
         "--output", type=Path,
         default=ROOT / "build" / "video" / "projectile-preview.mp4",
     )
@@ -671,6 +714,32 @@ def main(argv: list[str] | None = None) -> int:
         model = args.model if args.model is not None else settings.get(
             "model", "projectile",
         )
+        lesson_handoff = None
+        if args.lesson_handoff is not None:
+            lesson_handoff = load_lesson_scene_handoff(args.lesson_handoff)
+            lesson_preview = adapt_lesson_scene_handoff(lesson_handoff)
+            if model != "projectile":
+                raise PipelineError(
+                    "--lesson-handoff supports projectile motion only"
+                )
+            expected = lesson_preview["physics"]
+            supplied = {
+                "speed_m_s": args.speed if args.speed is not None
+                else settings.get("speed_m_s"),
+                "angle_degrees": args.angle if args.angle is not None
+                else settings.get("angle_degrees"),
+                "gravity_m_s2": args.gravity if args.gravity is not None
+                else settings.get("gravity_m_s2"),
+            }
+            if any(value is not None and value != expected[key]
+                   for key, value in supplied.items()):
+                raise PipelineError(
+                    "input or command-line projectile parameters conflict "
+                    "with the lesson scene handoff"
+                )
+            settings["speed_m_s"] = expected["speed_m_s"]
+            settings["angle_degrees"] = expected["angle_degrees"]
+            settings["gravity_m_s2"] = expected["gravity_m_s2"]
         if model == "harmonic_oscillator" and any(
                 value is not None for value in (args.speed, args.angle, args.gravity)):
             raise PipelineError(
@@ -690,6 +759,7 @@ def main(argv: list[str] | None = None) -> int:
             model,
             args.amplitude if args.amplitude is not None else settings.get("amplitude_m", 1.0),
             args.frequency if args.frequency is not None else settings.get("frequency_hz", 0.5),
+            lesson_handoff,
         )
     except (OSError, ValueError, RuntimeError, subprocess.SubprocessError) as error:
         parser.exit(2, f"[projectile-video] {error}\n")

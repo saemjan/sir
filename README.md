@@ -52,6 +52,11 @@ pipeline:
   evidence receipt. Attached sources resolve file identity and bounded page
   text addresses; this adapter does not establish claim meaning, quote
   accuracy, reuse rights, or human approval.
+- Lesson packages now also include a versioned scene handoff binding each
+  authored beat's presentation interval, referenced visual definition, source
+  IDs, and narration digest. It is planning-only: the current C17/QCS1/Rust
+  pipeline does not use authored geometry or render narration from it. An
+  optional native-preview adapter maps its beat timing to bounded phase labels.
 
 Treat every generated video as a draft until the required evidence, calculation,
 artifact, rights, and human-review gates have passed. GitHub Actions is an
@@ -137,8 +142,46 @@ python3 tools/topic_to_video.py "projectile motion"
 This writes a draft review package under
 `outputs/lessons/qcos-projectile-motion-lesson/`, with the exact topic
 resolution, lesson request, source and claim receipts, timing matrices, and
-projectile witness. It does not render a video by default; `--render` requires
-the configured local renderer and remains subject to review gates.
+projectile witness, and the versioned scene handoff. The handoff is a renderer
+input boundary, not a render receipt. It does not render a video by default;
+`--render` uses the configured local renderer and remains subject to review
+gates.
+
+To prepare the local narrated-render environment once, then generate a draft
+video from one topic:
+
+```bash
+make -f Makefile.mk setup-video
+make -f Makefile.mk topic-video-render VIDEO_TOPIC="projectile motion"
+```
+
+The render target uses the same isolated `VIDEO_ENV` as setup. It runs the
+local Manim/XTTS renderer and video QA; the lesson script is not sent to a
+hosted TTS service. Setup and the first XTTS model run may need network access
+to install packages or fetch model weights. On success, the command prints the
+video and review paths. The default bundle is
+`outputs/lessons/qcos-projectile-motion-lesson/`, containing
+`qcos-projectile-motion-lesson.mp4`, `captions.srt`, `review.html`, and
+`pipeline.json`.
+
+Only curated RTM topics are accepted; use
+`python3 tools/topic_to_video.py --list-topics` to see current coverage.
+Unlisted topics fail with available choices instead of generating an
+unsupported or ungrounded lesson. The result remains an unreviewed draft; read
+the evidence and pending-claim sections in `review.html` before using it.
+
+To pass that handoff to the separate 10-second native physics preview:
+
+```bash
+python3 tools/projectile_video.py \
+  --lesson-handoff outputs/lessons/qcos-projectile-motion-lesson/lesson_scene_handoff.json \
+  --output outputs/projectile-lesson-visual-preview.mp4
+```
+
+This compresses lesson timing into 16 visual phase slots, reserving at least
+one slot per beat and duration-weighting the remainder. It is a visual overview
+with procedural audio, not the narrated 150-second lesson; the actual QCS1
+trajectory geometry still comes from the bounded physics-sample path.
 
 Outputs are written under ignored `outputs/` directories. They are review
 materials, not a cited, narrated, approved, or publish-ready video. The

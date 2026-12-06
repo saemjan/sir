@@ -1,8 +1,11 @@
+from contextlib import redirect_stdout
 import hashlib
+import io
 import json
 import tempfile
 import unittest
 from pathlib import Path
+from unittest.mock import patch
 
 from tools.topic_to_video import ROOT, resolve_topic, run_topic
 
@@ -98,6 +101,39 @@ class TopicToVideoTests(unittest.TestCase):
             self.assertTrue(all(
                 claim["verdict"] == "PENDING"
                 for claim in claims["claims"]))
+
+    def test_rendered_topic_prints_review_and_video_locations(self):
+        with tempfile.TemporaryDirectory(dir=ROOT) as temp:
+            output_dir = Path(temp) / "projectile"
+
+            def fake_pipeline(_request, destination, **_options):
+                destination.mkdir(parents=True)
+                (destination / "review.html").write_text(
+                    "<p>review</p>", encoding="utf-8")
+                video_name = "qcos-projectile-motion-lesson.mp4"
+                (destination / video_name).write_bytes(b"draft")
+                (destination / "pipeline.json").write_text(
+                    json.dumps({
+                        "state": "review-ready",
+                        "artifacts": {"video": {"path": video_name}},
+                    }),
+                    encoding="utf-8",
+                )
+                return 0
+
+            output = io.StringIO()
+            with patch(
+                    "tools.lesson_pipeline.run_pipeline",
+                    side_effect=fake_pipeline), redirect_stdout(output):
+                result = run_topic(
+                    "projectile motion", output_dir=output_dir, render=True)
+
+            self.assertEqual(result, 0)
+            self.assertIn(str(output_dir / "review.html"), output.getvalue())
+            self.assertIn(
+                str(output_dir / "qcos-projectile-motion-lesson.mp4"),
+                output.getvalue(),
+            )
 
     def test_topic_catalog_rejects_non_original_draft_requests(self):
         with tempfile.TemporaryDirectory(dir=ROOT) as temp:
